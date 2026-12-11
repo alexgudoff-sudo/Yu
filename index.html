@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Онлайн-запись к мастеру</title>
+<style>
+  :root {
+    --bg-color: #fff1f2;
+    --bg-image: none;
+    --bg-size: auto;
+    --card: #ffffff;
+    --text: #292524;
+    --accent: #f43f5e;
+    --accent-text: #ffffff;
+    --border: rgba(0, 0, 0, 0.12);
+    --srv-active-bg: #1c1917;
+    --srv-active-text: #ffffff;
+  }
+  body.font-serif { font-family: Georgia, 'Times New Roman', serif; }
+  body.font-mono { font-family: 'Courier New', Courier, monospace; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-color);
+    background-image: var(--bg-image);
+    background-size: var(--bg-size);
+    background-repeat: repeat;
+    color: var(--text);
+    transition: background-color 0.25s, color 0.25s;
+  }
+
+  .hero-screen { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+  
+  .hero-top {
+    position: relative;
+    min-height: 170px;
+    width: 100%;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .hero-top.left-mode { align-items: flex-start; text-align: left; }
+  .hero-top.center-mode { align-items: center; text-align: center; }
+
+  .drag-item {
+    position: relative;
+    max-width: 100%;
+    transition: box-shadow 0.15s;
+    border-radius: 10px;
+  }
+  .preview-edit .drag-item {
+    touch-action: none;
+    cursor: grab;
+    outline: 1.5px dashed rgba(0, 0, 0, 0.28);
+    outline-offset: 4px;
+    user-select: none;
+  }
+  .preview-edit .drag-item:active {
+    cursor: grabbing;
+    outline-color: var(--accent);
+    background: rgba(255,255,255,0.65);
+    z-index: 5;
+  }
+  .drag-badge {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    pointer-events: none;
+  }
+
+  .studio-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+
+  .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .hero-bot { padding-bottom: 6px; display: flex; flex-direction: column; gap: 8px; }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+  .nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; color: #1c1917; gap: 8px; }
+  .card { background: rgba(255,255,255,0.94); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; color: #1c1917; overflow: hidden; }
+  
+  .btn { width: 100%; background: var(--accent); color: var(--accent-text); border: none; padding: 15px 20px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 16px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.12); transition: transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  
+  .tab-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    line-height: 1.25;
+  }
+  .tab-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .tab-btn.inactive { background: rgba(255,255,255,0.88); color: #1c1917; }
+
+  .btn-sm { background: var(--accent); color: var(--accent-text); border: none; padding: 11px 14px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 14px; text-align: center; }
+  .btn-outline { background: rgba(255,255,255,0.88); color: #1c1917; border: 1px solid var(--border); padding: 9px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 500; text-align: center; }
+
+  .port-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .port-scroll { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; width: 100%; }
+  .port-scroll::-webkit-scrollbar { display: none; }
+  .port-scroll .port-box { flex: 0 0 calc((100% - 20px) / 3); scroll-snap-align: start; }
+
+  .port-box {
+    aspect-ratio: 3/4;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.88);
+    border: 1px solid var(--border);
+    color: #57534e;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: default;
+  }
+  .port-box.has-img {
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .port-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .srv { border: 1.5px solid var(--border); background: rgba(255,255,255,0.92); color: #1c1917; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 12px; transition: all 0.2s ease; }
+  .srv.active {
+    background: var(--srv-active-bg);
+    color: var(--srv-active-text);
+    border-color: var(--srv-active-bg);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+    transform: translateY(-1px);
+  }
+  .srv.active .srv-sub { opacity: 0.85; color: var(--srv-active-text); }
+
+  .grid-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot { padding: 12px 6px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-weight: 600; cursor: pointer; font-size: 15px; }
+  .slot.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; }
+  input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
+  input[type="color"] { padding: 2px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+  .del-btn { color: #ef4444; background: none; border: none; cursor: pointer; font-size: 13px; padding: 4px; font-weight: 600; }
+  .secret-trigger { text-align: center; font-size: 12px; opacity: 0.55; padding-top: 12px; cursor: pointer; user-select: none; }
+  .date-nav-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: #fff; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #1c1917; }
+  .section-pill { display: inline-block; background: rgba(255,255,255,0.85); padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #1c1917; align-self: flex-start; }
+
+  .contact-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.92);
+    border: 1px solid var(--border);
+    color: #1c1917;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .contact-pill:hover { background: rgba(255,255,255,1); }
+  .contacts-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; }
+  .modal-img-wrap { position: relative; width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: center; }
+  .modal-img-wrap img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 16px; user-select: none; -webkit-user-drag: none; }
+  .modal-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.25);
+    color: #fff;
+    font-size: 26px;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+  }
+  .modal-arrow:active { background: rgba(255,255,255,0.4); }
+  .modal-arrow[disabled] { opacity: 0.25; cursor: default; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+const shiftDate = (dateStr, days) => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+};
+const toTime = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+const toDur = m => (Math.floor(m/60) ? Math.floor(m/60) + ' ч ' : '') + (m%60 ? m%60 + ' мин' : '');
+const timeToMin = s => {
+  const parts = String(s || '').split(':');
+  const h = Number(parts[0]) || 0;
+  const m = Number(parts[1]) || 0;
+  return h * 60 + m;
+};
+
+const PATTERNS = {
+  none: { label: 'Сплошной цвет', bg: '#fff1f2', img: 'none', size: 'auto', accent: '#e11d48', activeBg: '#881337' },
+  tg_stars: {
+    label: 'Орнамент: Звёзды и искры',
+    bg: '#f5f3ff',
+    img: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%238b5cf6' stroke-opacity='0.18' stroke-width='1.5'%3E%3Cpath d='M15 8l1.5 4.5L21 14l-4.5 1.5L15 20l-1.5-4.5L9 14l4.5-1.5z'/%3E%3Ccircle cx='45' cy='18' r='3'/%3E%3Cpath d='M42 42l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3Ccircle cx='16' cy='46' r='2'/%3E%3C/g%3E%3C/svg%3E")`,
+    size: '60px 60px',
+    accent: '#7c3aed',
+    activeBg: '#4c1d95'
+  },
+  botanical: {
+    label: 'Орнамент: Ботаника',
+    bg: '#ecfdf5',
+    img: `url("data:image/svg+xml,%3Csvg width='70' height='70' viewBox='0 0 70 70' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23059669' stroke-opacity='0.18' stroke-width='1.5'%3E%3Cpath d='M15 25c0-8 8-14 14-14 0 8-6 14-14 14z'/%3E%3Cpath d='M15 25L29 11'/%3E%3Cpath d='M48 52c-6-5-6-13-1-18 6 5 6 13 1 18z'/%3E%3Ccircle cx='52' cy='16' r='2.5'/%3E%3Ccircle cx='18' cy='54' r='2'/%3E%3C/g%3E%3C/svg%3E")`,
+    size: '70px 70px',
+    accent: '#059669',
+    activeBg: '#064e3b'
+  },
+  geo_dots: {
+    label: 'Орнамент: Геометрия',
+    bg: '#fffbeb',
+    img: `url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23d97706' stroke-opacity='0.18' stroke-width='1.5'%3E%3Crect x='10' y='10' width='8' height='8' rx='2' transform='rotate(45 14 14)'/%3E%3Ccircle cx='36' cy='34' r='3.5'/%3E%3Cpath d='M32 12h8M36 8v8'/%3E%3C/g%3E%3C/svg%3E")`,
+    size: '48px 48px',
+    accent: '#b45309',
+    activeBg: '#78350f'
+  }
+};
+
+const DEFAULT_DB = {
+  profile: {
+    logo: '',
+    name: 'Юлия | Студия маникюра',
+    bio: 'Бережное наращивание и стойкое покрытие до 4 недель. Стерильность 100%.',
+    pin: '1234',
+    bgMode: 'tg_stars',
+    customColor: '#fce7f3',
+    customBgImg: '',
+    font: '',
+    align: 'center',
+    pos: {
+      logo: { x: 0, y: 0 },
+      name: { x: 0, y: 0 },
+      bio: { x: 0, y: 0 }
+    },
+    start: 600,
+    end: 1200,
+    hoursMigrated: true,
+    daysOff: [],
+    blocks: [],
+    contacts: { phone: '', telegram: '', whatsapp: '', address: '' }
+  },
+  portfolio: [],
+  services: [
+    { id: 1, title: 'Снятие покрытия', desc: 'Бережное снятие фрезой', dur: 30, price: 300 },
+    { id: 2, title: 'Маникюр + гель-лак', desc: 'Комби-маникюр, выравнивание, тон', dur: 90, price: 1600 },
+    { id: 3, title: 'Наращивание ногтей', desc: 'Верхние формы + покрытие', dur: 150, price: 2500 },
+    { id: 4, title: 'Дизайн / Френч', desc: 'Рисованный френч или легкий арт', dur: 30, price: 400 }
+  ],
+  bookings: [
+    { id: 101, date: today(), start: 660, end: 750, name: 'Анна К.', phone: '+7 (999) 123-45-67', items: 'Маникюр + гель-лак', price: 1600 },
+    { id: 102, date: today(), start: 900, end: 1050, name: 'Елена С.', phone: '+7 (917) 555-01-99', items: 'Наращивание ногтей', price: 2500 }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem('salon_mvp_v8')) || JSON.parse(JSON.stringify(DEFAULT_DB));
+const save = () => localStorage.setItem('salon_mvp_v8', JSON.stringify(db));
+
+function migrateDb() {
+  if (!Array.isArray(db.portfolio)) db.portfolio = [];
+  if (!db.profile.pos) db.profile.pos = { logo: { x: 0, y: 0 }, name: { x: 0, y: 0 }, bio: { x: 0, y: 0 } };
+  if (!Array.isArray(db.profile.daysOff)) db.profile.daysOff = [];
+  if (!Array.isArray(db.profile.blocks)) db.profile.blocks = [];
+  if (!db.profile.contacts) db.profile.contacts = { phone: '', telegram: '', whatsapp: '', address: '' };
+  if (!db.profile.hoursMigrated) {
+    if (Number(db.profile.start) <= 24) db.profile.start = Number(db.profile.start) * 60;
+    if (Number(db.profile.end) <= 24) db.profile.end = Number(db.profile.end) * 60;
+    db.profile.hoursMigrated = true;
+  }
+  save();
+}
+migrateDb();
+
+let st = {
+  screen: 'home',
+  tab: 'cal',
+  sel: [],
+  modalIdx: null,
+  date: today(),
+  slot: null,
+  ok: false,
+  pinErr: false,
+  editingService: null,
+  lastBooking: null
+};
+
+function computeColorsFromHex(hex) {
+  const c = hex.replace('#', '');
+  const r = parseInt(c.substr(0, 2), 16) || 240;
+  const g = parseInt(c.substr(2, 2), 16) || 240;
+  const b = parseInt(c.substr(4, 2), 16) || 240;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const darken = (v, f) => Math.max(0, Math.min(255, Math.round(v * f)));
+  if (lum > 0.5) {
+    return {
+      accent: `rgb(${darken(r, 0.45)}, ${darken(g, 0.45)}, ${darken(b, 0.45)})`,
+      accentText: '#ffffff',
+      activeBg: `rgb(${darken(r, 0.28)}, ${darken(g, 0.28)}, ${darken(b, 0.28)})`,
+      text: '#1c1917'
+    };
+  } else {
+    return { accent: '#10b981', accentText: '#09090b', activeBg: '#047857', text: '#f4f4f5' };
+  }
+}
+
+function applyTheme() {
+  const p = db.profile;
+  const root = document.documentElement.style;
+  document.body.className = p.font || '';
+
+  if (p.bgMode === 'custom' && p.customBgImg) {
+    root.setProperty('--bg-color', '#1c1917');
+    root.setProperty('--bg-image', `url("${p.customBgImg}")`);
+    root.setProperty('--bg-size', 'cover');
+    root.setProperty('--accent', '#1c1917');
+    root.setProperty('--accent-text', '#ffffff');
+    root.setProperty('--srv-active-bg', '#1c1917');
+    root.setProperty('--text', '#ffffff');
+  } else if (p.bgMode === 'none') {
+    const col = p.customColor || '#fff1f2';
+    const dyn = computeColorsFromHex(col);
+    root.setProperty('--bg-color', col);
+    root.setProperty('--bg-image', 'none');
+    root.setProperty('--bg-size', 'auto');
+    root.setProperty('--accent', dyn.accent);
+    root.setProperty('--accent-text', dyn.accentText);
+    root.setProperty('--srv-active-bg', dyn.activeBg);
+    root.setProperty('--text', dyn.text);
+  } else {
+    const pat = PATTERNS[p.bgMode] || PATTERNS.tg_stars;
+    root.setProperty('--bg-color', pat.bg);
+    root.setProperty('--bg-image', pat.img);
+    root.setProperty('--bg-size', pat.size);
+    root.setProperty('--accent', pat.accent);
+    root.setProperty('--accent-text', '#ffffff');
+    root.setProperty('--srv-active-bg', pat.activeBg);
+    root.setProperty('--text', '#1c1917');
+  }
+}
+
+function formatPhoneMask(rawValue) {
+  let digits = rawValue.replace(/\D/g, '');
+  if (digits.startsWith('7') || digits.startsWith('8')) digits = digits.slice(1);
+  digits = digits.slice(0, 10);
+
+  let res = '+7 (';
+  if (digits.length === 0) return '+7 (   )';
+  res += digits.slice(0, 3);
+  if (digits.length < 3) {
+    res += ' '.repeat(3 - digits.length) + ')';
+    return res;
+  }
+  res += ') ';
+  res += digits.slice(3, 6);
+  if (digits.length > 6) res += '-' + digits.slice(6, 8);
+  if (digits.length > 8) res += '-' + digits.slice(8, 10);
+  return res;
+}
+
+function getSlots(date, dur) {
+  if (!dur) return [];
+  if ((db.profile.daysOff || []).includes(date)) return [];
+  const busy = db.bookings.filter(b => b.date === date);
+  const blocks = (db.profile.blocks || []).filter(b => b.date === date);
+  const out = [];
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const isToday = date === today();
+  for (let t = Number(db.profile.start); t + dur <= Number(db.profile.end); t += 30) {
+    if (isToday && t <= nowMins) continue;
+    const hitBooking = busy.some(b => t < b.end && (t + dur) > b.start);
+    const hitBlock = blocks.some(b => t < b.end && (t + dur) > b.start);
+    if (!hitBooking && !hitBlock) out.push(t);
+  }
+  return out;
+}
+
+function go(screen) {
+  st.screen = screen;
+  window.scrollTo(0, 0);
+  render();
+}
+
+function handleImageUpload(file, maxWidth, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, maxWidth / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleMultipleImages(fileList, maxWidth, callback) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let loaded = 0;
+  const results = [];
+  files.forEach((file, idx) => {
+    handleImageUpload(file, maxWidth, dataUrl => {
+      results[idx] = dataUrl;
+      loaded++;
+      if (loaded === files.length) {
+        callback(results.filter(Boolean));
+      }
+    });
+  });
+}
+
+function createDateSelectorRow(onDateChange) {
+  const dateBar = document.createElement('div');
+  dateBar.className = 'row';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'date-nav-btn';
+  prevBtn.textContent = '‹';
+  prevBtn.onclick = () => onDateChange(shiftDate(st.date, -1));
+
+  const dInp = document.createElement('input');
+  dInp.type = 'date';
+  dInp.value = st.date;
+  dInp.style.flex = '1';
+  dInp.onchange = e => { if (e.target.value) onDateChange(e.target.value); };
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'date-nav-btn';
+  nextBtn.textContent = '›';
+  nextBtn.onclick = () => onDateChange(shiftDate(st.date, 1));
+
+  dateBar.append(prevBtn, dInp, nextBtn);
+  return dateBar;
+}
+
+function makeDraggable(el, key, container) {
+  const pos = db.profile.pos[key] || { x: 0, y: 0 };
+  el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+
+  const badge = document.createElement('span');
+  badge.className = 'drag-badge';
+  badge.textContent = '✥';
+  el.appendChild(badge);
+
+  let startX = 0, startY = 0, origX = pos.x, origY = pos.y, dragging = false;
+
+  el.addEventListener('pointerdown', e => {
+    dragging = true;
+    el.setPointerCapture(e.pointerId);
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = db.profile.pos[key].x;
+    origY = db.profile.pos[key].y;
+  });
+
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const maxW = container.clientWidth / 2;
+    const maxH = container.clientHeight / 2;
+    const nx = Math.max(-maxW, Math.min(maxW, Math.round(origX + dx)));
+    const ny = Math.max(-maxH, Math.min(maxH, Math.round(origY + dy)));
+    db.profile.pos[key] = { x: nx, y: ny };
+    el.style.transform = `translate(${nx}px, ${ny}px)`;
+  });
+
+  el.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    el.releasePointerCapture(e.pointerId);
+    save();
+  });
+}
+
+function prevPhoto() {
+  if (st.modalIdx !== null && st.modalIdx > 0) { st.modalIdx--; render(); }
+}
+function nextPhoto() {
+  if (st.modalIdx !== null && st.modalIdx < (db.portfolio.length - 1)) { st.modalIdx++; render(); }
+}
+
+function makeICS(b) {
+  const dt = b.date.replace(/-/g, '');
+  const dtStart = `${dt}T${toTime(b.start).replace(':','')}00`;
+  const dtEnd = `${dt}T${toTime(b.end).replace(':','')}00`;
+  const esc = s => String(s || '').replace(/[\n,;]/g, m => '\\' + m);
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SalonMVP//RU',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${b.id}@salon-mvp`,
+    `DTSTAMP:${dt}T000000Z`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+    `SUMMARY:${esc(b.items)}`,
+    `DESCRIPTION:${esc(b.name + ' — ' + b.items + ' — ' + b.price + ' ₽')}`,
+    `LOCATION:${esc(db.profile.name)}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+}
+
+function renderModal(app) {
+  const photos = db.portfolio || [];
+  if (st.modalIdx === null || st.modalIdx < 0 || st.modalIdx >= photos.length) {
+    st.modalIdx = null;
+    return;
+  }
+  const idx = st.modalIdx;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'modal-img-wrap';
+
+  const bigImg = document.createElement('img');
+  bigImg.src = photos[idx];
+  bigImg.alt = 'Пример работы';
+  imgWrap.appendChild(bigImg);
+
+  if (photos.length > 1) {
+    const leftArrow = document.createElement('button');
+    leftArrow.className = 'modal-arrow';
+    leftArrow.textContent = '‹';
+    leftArrow.style.left = '8px';
+    leftArrow.disabled = idx === 0;
+    leftArrow.onclick = e => { e.stopPropagation(); prevPhoto(); };
+    imgWrap.appendChild(leftArrow);
+
+    const rightArrow = document.createElement('button');
+    rightArrow.className = 'modal-arrow';
+    rightArrow.textContent = '›';
+    rightArrow.style.right = '8px';
+    rightArrow.disabled = idx === photos.length - 1;
+    rightArrow.onclick = e => { e.stopPropagation(); nextPhoto(); };
+    imgWrap.appendChild(rightArrow);
+  }
+
+  const counter = document.createElement('div');
+  counter.style.cssText = 'color:rgba(255,255,255,0.9);font-size:14px;margin-top:10px;font-weight:600';
+  counter.textContent = photos.length > 1 ? `${idx + 1} / ${photos.length}` : '';
+
+  const hint = document.createElement('div');
+  hint.style.cssText = 'color:rgba(255,255,255,0.55);font-size:12px;margin-top:6px;text-align:center;padding:0 20px';
+  hint.textContent = photos.length > 1
+    ? 'Свайп влево/вправо — перелистывание. Нажмите вне фото, чтобы закрыть.'
+    : 'Нажмите в любом месте, чтобы закрыть';
+
+  modal.append(imgWrap, counter, hint);
+  app.appendChild(modal);
+
+  let tStartX = 0, tStartY = 0, swiping = false, didSwipe = false;
+
+  imgWrap.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    tStartX = e.touches[0].clientX;
+    tStartY = e.touches[0].clientY;
+    swiping = false;
+    didSwipe = false;
+  }, { passive: true });
+
+  imgWrap.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - tStartX;
+    const dy = e.touches[0].clientY - tStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) swiping = true;
+    if (swiping) e.preventDefault();
+  }, { passive: false });
+
+  imgWrap.addEventListener('touchend', e => {
+    if (!swiping) return;
+    const dx = e.changedTouches[0].clientX - tStartX;
+    if (Math.abs(dx) > 50) {
+      didSwipe = true;
+      if (dx > 0) prevPhoto(); else nextPhoto();
+    }
+  });
+
+  modal.onclick = e => {
+    if (didSwipe) { didSwipe = false; return; }
+    if (e.target === modal || e.target === imgWrap) {
+      st.modalIdx = null;
+      render();
+    }
+  };
+}
+
+function buildHeroContent(app, isPreview) {
+  const p = db.profile;
+  const hero = document.createElement('div');
+  hero.className = 'hero-screen' + (isPreview ? ' preview-edit' : '');
+  if (isPreview) hero.style.minHeight = 'calc(100dvh - 58px)';
+
+  const top = document.createElement('div');
+  top.className = 'hero-top ' + (p.align === 'left' ? 'left-mode' : 'center-mode');
+
+  const hasLogo = Boolean(p.logo);
+  const hasName = Boolean(p.name && p.name.trim());
+  const hasBio = Boolean(p.bio && p.bio.trim());
+
+  if (hasLogo) {
+    const logoWrap = document.createElement('div');
+    logoWrap.className = 'drag-item';
+    const img = document.createElement('img');
+    img.src = p.logo;
+    img.className = 'studio-logo';
+    logoWrap.appendChild(img);
+    if (isPreview) makeDraggable(logoWrap, 'logo', top);
+    else {
+      const pos = p.pos.logo || { x: 0, y: 0 };
+      logoWrap.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    }
+    top.appendChild(logoWrap);
+  }
+
+  if (hasName) {
+    const nameWrap = document.createElement('div');
+    nameWrap.className = 'drag-item';
+    const h1 = document.createElement('h1');
+    h1.style.cssText = 'margin:0;font-size:23px;line-height:1.2;color:#1c1917';
+    h1.textContent = p.name;
+    nameWrap.appendChild(h1);
+    if (isPreview) makeDraggable(nameWrap, 'name', top);
+    else {
+      const pos = p.pos.name || { x: 0, y: 0 };
+      nameWrap.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    }
+    top.appendChild(nameWrap);
+  }
+
+  if (hasBio) {
+    const bioWrap = document.createElement('div');
+    bioWrap.className = 'drag-item';
+    const pBio = document.createElement('p');
+    pBio.style.cssText = 'margin:0;opacity:0.8;font-size:14px;line-height:1.4;color:#1c1917';
+    pBio.textContent = p.bio;
+    bioWrap.appendChild(pBio);
+    if (isPreview) makeDraggable(bioWrap, 'bio', top);
+    else {
+      const pos = p.pos.bio || { x: 0, y: 0 };
+      bioWrap.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    }
+    top.appendChild(bioWrap);
+  }
+
+  if (!hasLogo && !hasName && !hasBio) top.style.minHeight = '80px';
+
+  const mid = document.createElement('div');
+  mid.className = 'hero-mid';
+  const midTitle = document.createElement('div');
+  midTitle.className = 'section-pill';
+  midTitle.textContent = 'Примеры работ';
+
+  const photos = db.portfolio || [];
+  const hasScroll = photos.length > 3;
+  const container = document.createElement('div');
+  container.className = hasScroll ? 'port-scroll' : 'port-grid-3';
+
+  const totalSlots = Math.max(3, photos.length);
+  for (let i = 0; i < totalSlots; i++) {
+    const box = document.createElement('div');
+    const imgSrc = photos[i];
+    if (imgSrc) {
+      box.className = 'port-box has-img';
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = 'Пример работы';
+      box.appendChild(img);
+      if (!isPreview) {
+        box.onclick = () => { st.modalIdx = i; render(); };
+      }
+    } else {
+      box.className = 'port-box';
+      box.textContent = 'Фото';
+    }
+    container.appendChild(box);
+  }
+  mid.append(midTitle, container);
+
+  const bot = document.createElement('div');
+  bot.className = 'hero-bot';
+
+  // Контакты мастера (только для клиента, не в предпросмотре)
+  if (!isPreview) {
+    const c = p.contacts || {};
+    const hasAny = c.phone || c.telegram || c.whatsapp || c.address;
+    if (hasAny) {
+      const contactsRow = document.createElement('div');
+      contactsRow.className = 'contacts-row';
+
+      const mkLink = (icon, label, href, external) => {
+        const a = document.createElement('a');
+        a.className = 'contact-pill';
+        a.href = href;
+        a.textContent = icon + ' ' + label;
+        if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        contactsRow.appendChild(a);
+      };
+
+      if (c.phone) mkLink('📞', 'Позвонить', `tel:${c.phone.replace(/\D/g,'')}`, false);
+      if (c.telegram) mkLink('✈️', 'Telegram', `https://t.me/${c.telegram.replace(/^@/, '')}`, true);
+      if (c.whatsapp) mkLink('💬', 'WhatsApp', `https://wa.me/${c.whatsapp.replace(/\D/g,'')}`, true);
+      if (c.address) mkLink('📍', 'Адрес', `https://maps.google.com/?q=${encodeURIComponent(c.address)}`, true);
+
+      bot.appendChild(contactsRow);
+    }
+  }
+
+  const cta = document.createElement('button');
+  cta.className = 'btn';
+  cta.textContent = 'Запись';
+  if (!isPreview) cta.onclick = () => { st.ok = false; go('booking'); };
+  bot.appendChild(cta);
+
+  if (!isPreview) {
+    const secret = document.createElement('div');
+    secret.className = 'secret-trigger';
+    secret.textContent = 'Вход для мастера';
+    secret.onclick = () => { st.pinErr = false; go('login'); };
+    bot.appendChild(secret);
+  }
+
+  hero.append(top, mid, bot);
+  app.appendChild(hero);
+}
+
+function render() {
+  applyTheme();
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  if (st.modalIdx !== null) renderModal(app);
+
+  if (st.screen === 'home') {
+    buildHeroContent(app, false);
+    return;
+  }
+
+  if (st.screen === 'preview') {
+    const nav = document.createElement('div');
+    nav.className = 'nav';
+    const backBtn = document.createElement('button');
+    backBtn.className = 'btn-outline';
+    backBtn.textContent = '← В настройки';
+    backBtn.onclick = () => { st.tab = 'set'; go('master'); };
+
+    const resetPosBtn = document.createElement('button');
+    resetPosBtn.className = 'btn-outline';
+    resetPosBtn.textContent = 'Сбросить позиции';
+    resetPosBtn.onclick = () => {
+      db.profile.pos = { logo: { x: 0, y: 0 }, name: { x: 0, y: 0 }, bio: { x: 0, y: 0 } };
+      save();
+      render();
+    };
+
+    nav.append(backBtn, resetPosBtn);
+    app.appendChild(nav);
+    buildHeroContent(app, true);
+    return;
+  }
+
+  if (st.screen === 'booking') {
+    const nav = document.createElement('div');
+    nav.className = 'nav';
+    const backBtn = document.createElement('button');
+    backBtn.className = 'btn-outline';
+    backBtn.textContent = '← Назад';
+    backBtn.onclick = () => go('home');
+    const title = document.createElement('b');
+    title.textContent = 'Оформление записи';
+    const spacer = document.createElement('span');
+    spacer.style.width = '60px';
+    nav.append(backBtn, title, spacer);
+    app.appendChild(nav);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wrap';
+    app.appendChild(wrap);
+
+    if (st.ok && st.lastBooking) {
+      const b = st.lastBooking;
+      const msg = document.createElement('div');
+      msg.className = 'card';
+      msg.style.borderColor = '#10b981';
+
+      const okTitle = document.createElement('b');
+      okTitle.textContent = '✅ Вы успешно записаны!';
+
+      const okSub = document.createElement('span');
+      okSub.style.cssText = 'font-size:14px;line-height:1.4';
+      okSub.textContent = 'Мастер уже видит запись в календаре. Ждём вас!';
+
+      const details = document.createElement('div');
+      details.style.cssText = 'padding:10px 12px;background:rgba(0,0,0,0.04);border-radius:12px;font-size:14px;line-height:1.5';
+      details.innerHTML = `<div><b>${b.date}</b> с <b>${toTime(b.start)}</b> до <b>${toTime(b.end)}</b></div><div>${b.items}</div><div>Итого: <b>${b.price} ₽</b></div>`;
+
+      const gcalStart = `${b.date.replace(/-/g,'')}T${toTime(b.start).replace(':','')}00`;
+      const gcalEnd = `${b.date.replace(/-/g,'')}T${toTime(b.end).replace(':','')}00`;
+      const detailsText = `Мастер: ${db.profile.name}\nКлиент: ${b.name}\nУслуги: ${b.items}\nСтоимость: ${b.price} ₽`;
+      const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.items)}&dates=${gcalStart}/${gcalEnd}&details=${encodeURIComponent(detailsText)}&location=${encodeURIComponent(db.profile.contacts?.address || '')}`;
+
+      const calLink = document.createElement('a');
+      calLink.href = gcalUrl;
+      calLink.target = '_blank';
+      calLink.rel = 'noopener noreferrer';
+      calLink.className = 'btn-outline';
+      calLink.style.textDecoration = 'none';
+      calLink.textContent = '📅 Добавить в Google Calendar';
+
+      const icsBtn = document.createElement('button');
+      icsBtn.className = 'btn-outline';
+      icsBtn.textContent = '💾 Скачать .ics (Apple/Outlook)';
+      icsBtn.onclick = () => {
+        const blob = new Blob([makeICS(b)], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `booking-${b.id}.ics`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'btn-outline';
+      copyBtn.textContent = '📋 Скопировать детали';
+      copyBtn.onclick = () => {
+        const text = `Запись к ${db.profile.name}\nДата: ${b.date}\nВремя: ${toTime(b.start)}–${toTime(b.end)}\nУслуги: ${b.items}\nСумма: ${b.price} ₽`;
+        const done = () => {
+          copyBtn.textContent = '✅ Скопировано!';
+          setTimeout(() => { copyBtn.textContent = '📋 Скопировать детали'; }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => {
+            prompt('Скопируйте текст вручную:', text);
+          });
+        } else {
+          prompt('Скопируйте текст вручную:', text);
+        }
+      };
+
+      const homeBtn = document.createElement('button');
+      homeBtn.className = 'btn';
+      homeBtn.textContent = 'Вернуться на главную';
+      homeBtn.onclick = () => go('home');
+
+      msg.append(okTitle, okSub, details, calLink, icsBtn, copyBtn, homeBtn);
+      wrap.appendChild(msg);
+      return;
+    }
+
+    const srvLabel = document.createElement('div');
+    srvLabel.className = 'section-pill';
+    srvLabel.textContent = '1. Выберите услуги:';
+    wrap.appendChild(srvLabel);
+
+    db.services.forEach(s => {
+      const active = st.sel.includes(s.id);
+      const item = document.createElement('div');
+      item.className = 'srv' + (active ? ' active' : '');
+
+      const txt = document.createElement('div');
+      txt.innerHTML = `<b>${s.title}</b><div class="srv-sub" style="font-size:13px;opacity:0.75;margin-top:3px">${s.desc ? s.desc + ' • ' : ''}⏱ ${toDur(s.dur)}</div>`;
+
+      const right = document.createElement('b');
+      right.style.whiteSpace = 'nowrap';
+      right.textContent = s.price + ' ₽';
+
+      item.append(txt, right);
+      item.onclick = () => {
+        st.slot = null;
+        st.sel = active ? st.sel.filter(x => x !== s.id) : [...st.sel, s.id];
+        render();
+      };
+      wrap.appendChild(item);
+    });
+
+    const chosen = db.services.filter(s => st.sel.includes(s.id));
+    const totDur = chosen.reduce((a, b) => a + b.dur, 0);
+    const totPrice = chosen.reduce((a, b) => a + b.price, 0);
+
+    if (totDur > 0) {
+      const cal = document.createElement('div');
+      cal.className = 'card';
+      const summary = document.createElement('div');
+      summary.className = 'row';
+      summary.innerHTML = `<span>Время: <b>${toDur(totDur)}</b></span><span>Итого: <b>${totPrice} ₽</b></span>`;
+      cal.appendChild(summary);
+
+      const dLabel = document.createElement('div');
+      dLabel.style.cssText = 'font-size:13px;font-weight:600;opacity:0.75';
+      dLabel.textContent = '2. Выберите дату:';
+      cal.appendChild(dLabel);
+
+      cal.appendChild(createDateSelectorRow(newDate => {
+        st.date = newDate;
+        st.slot = null;
+        render();
+      }));
+
+      const tLabel = document.createElement('div');
+      tLabel.style.cssText = 'font-size:13px;font-weight:600;opacity:0.75';
+      tLabel.textContent = '3. Свободные окошки:';
+      cal.appendChild(tLabel);
+
+      const slots = getSlots(st.date, totDur);
+      const isDayOff = (db.profile.daysOff || []).includes(st.date);
+
+      if (isDayOff) {
+        const noSlots = document.createElement('div');
+        noSlots.style.cssText = 'font-size:14px;opacity:0.75;padding:8px 0';
+        noSlots.textContent = '🚫 Этот день у мастера выходной. Выберите другую дату.';
+        cal.appendChild(noSlots);
+      } else if (slots.length) {
+        const grid = document.createElement('div');
+        grid.className = 'grid-slots';
+        slots.forEach(m => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'slot' + (st.slot === m ? ' active' : '');
+          b.textContent = toTime(m);
+          b.onclick = () => { st.slot = m; render(); };
+          grid.appendChild(b);
+        });
+        cal.appendChild(grid);
+      } else {
+        const noSlots = document.createElement('div');
+        noSlots.style.cssText = 'font-size:14px;opacity:0.7';
+        noSlots.textContent = st.date === today()
+          ? 'На сегодня больше нет свободных окошек. Выберите другую дату.'
+          : 'На эту дату нет свободного окна нужной длительности';
+        cal.appendChild(noSlots);
+      }
+
+      if (st.slot !== null) {
+        const form = document.createElement('form');
+        form.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border)';
+        const info = document.createElement('div');
+        info.style.fontSize = '14px';
+        info.innerHTML = `Запись на <b>${st.date}</b> с <b>${toTime(st.slot)}</b> до <b>${toTime(st.slot + totDur)}</b>`;
+
+        const nInp = document.createElement('input');
+        nInp.placeholder = 'Ваше имя';
+        nInp.required = true;
+
+        const pInp = document.createElement('input');
+        pInp.type = 'tel';
+        pInp.value = '+7 (   )';
+        pInp.onfocus = () => {
+          if (pInp.value === '+7 (   )') setTimeout(() => pInp.setSelectionRange(4, 4), 10);
+        };
+        pInp.oninput = e => {
+          const formatted = formatPhoneMask(e.target.value);
+          pInp.value = formatted;
+          const lastDigitPos = formatted.search(/\d(?!.*\d)/);
+          if (lastDigitPos !== -1) {
+            const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
+            pInp.setSelectionRange(nextPos, nextPos);
+          } else {
+            pInp.setSelectionRange(4, 4);
+          }
+        };
+
+        const sub = document.createElement('button');
+        sub.className = 'btn'; sub.type = 'submit';
+        sub.textContent = `Подтвердить запись (${totPrice} ₽)`;
+        form.append(info, nInp, pInp, sub);
+        form.onsubmit = e => {
+          e.preventDefault();
+          const digitsCount = pInp.value.replace(/\D/g, '').length;
+          if (digitsCount < 11) {
+            alert('Пожалуйста, введите номер телефона полностью (10 цифр после +7)');
+            return;
+          }
+          const newBooking = {
+            id: Date.now(),
+            date: st.date,
+            start: st.slot,
+            end: st.slot + totDur,
+            name: nInp.value,
+            phone: pInp.value,
+            items: chosen.map(x => x.title).join(', '),
+            price: totPrice
+          };
+          db.bookings.push(newBooking);
+          st.lastBooking = newBooking;
+          save();
+          st.sel = [];
+          st.slot = null;
+          st.ok = true;
+          render();
+        };
+        cal.appendChild(form);
+      }
+      wrap.appendChild(cal);
+    }
+    return;
+  }
+
+  if (st.screen === 'login') {
+    const nav = document.createElement('div');
+    nav.className = 'nav';
+    const backBtn = document.createElement('button');
+    backBtn.className = 'btn-outline';
+    backBtn.textContent = '← На сайт';
+    backBtn.onclick = () => go('home');
+    nav.append(backBtn, document.createElement('b'));
+    nav.lastChild.textContent = 'Вход для мастера';
+    app.appendChild(nav);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wrap';
+    const box = document.createElement('form');
+    box.className = 'card';
+    box.innerHTML = '<b>Введите ПИН-код мастера</b><span style="font-size:13px;opacity:0.7">По умолчанию для теста: 1234</span>';
+    const pinInp = document.createElement('input');
+    pinInp.type = 'password'; pinInp.inputMode = 'numeric'; pinInp.placeholder = '••••'; pinInp.required = true;
+    const err = document.createElement('div');
+    err.style.cssText = 'color:#ef4444;font-size:13px';
+    err.textContent = st.pinErr ? 'Неверный ПИН-код' : '';
+    const sub = document.createElement('button');
+    sub.className = 'btn'; sub.type = 'submit'; sub.textContent = 'Войти в кабинет';
+    box.append(pinInp, err, sub);
+    box.onsubmit = e => {
+      e.preventDefault();
+      if (pinInp.value === db.profile.pin) { go('master'); }
+      else { st.pinErr = true; render(); }
+    };
+    wrap.appendChild(box);
+    app.appendChild(wrap);
+    return;
+  }
+
+  if (st.screen === 'master') {
+    const nav = document.createElement('div');
+    nav.className = 'nav';
+    const title = document.createElement('b');
+    title.textContent = 'Кабинет мастера';
+    const exitBtn = document.createElement('button');
+    exitBtn.className = 'btn-outline';
+    exitBtn.textContent = 'Выйти на сайт';
+    exitBtn.onclick = () => go('home');
+    nav.append(title, exitBtn);
+    app.appendChild(nav);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wrap';
+    app.appendChild(wrap);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'row';
+    tabs.style.alignItems = 'stretch';
+    const b1 = document.createElement('button');
+    b1.className = 'tab-btn ' + (st.tab === 'cal' ? 'active' : 'inactive');
+    b1.textContent = '📅 Календарь и выручка';
+    b1.onclick = () => { st.tab = 'cal'; render(); };
+    const b2 = document.createElement('button');
+    b2.className = 'tab-btn ' + (st.tab === 'set' ? 'active' : 'inactive');
+    b2.textContent = '🎨 Настройки сайта';
+    b2.onclick = () => { st.tab = 'set'; render(); };
+    tabs.append(b1, b2);
+    wrap.appendChild(tabs);
+
+    if (st.tab === 'cal') {
+      // ===== ГРАФИК РАБОТЫ =====
+      const hoursCard = document.createElement('div');
+      hoursCard.className = 'card';
+      const hoursTitle = document.createElement('b');
+      hoursTitle.textContent = '⏰ График работы';
+      const hoursHint = document.createElement('div');
+      hoursHint.style.cssText = 'font-size:12px;opacity:0.65';
+      hoursHint.textContent = 'Время, в которое клиенты могут записаться';
+      hoursCard.append(hoursTitle, hoursHint);
+
+      const hoursRow = document.createElement('div');
+      hoursRow.className = 'row';
+
+      const startWrap = document.createElement('div');
+      startWrap.style.flex = '1';
+      const startLbl = document.createElement('div');
+      startLbl.style.cssText = 'font-size:13px;opacity:0.75;margin-bottom:4px';
+      startLbl.textContent = 'Начало дня';
+      const startInp = document.createElement('input');
+      startInp.type = 'time';
+      startInp.value = toTime(db.profile.start);
+      startInp.onchange = e => {
+        const v = timeToMin(e.target.value);
+        if (v >= db.profile.end) { alert('Начало дня должно быть раньше конца'); render(); return; }
+        db.profile.start = v; save(); render();
+      };
+      startWrap.append(startLbl, startInp);
+
+      const endWrap = document.createElement('div');
+      endWrap.style.flex = '1';
+      const endLbl = document.createElement('div');
+      endLbl.style.cssText = 'font-size:13px;opacity:0.75;margin-bottom:4px';
+      endLbl.textContent = 'Конец дня';
+      const endInp = document.createElement('input');
+      endInp.type = 'time';
+      endInp.value = toTime(db.profile.end);
+      endInp.onchange = e => {
+        const v = timeToMin(e.target.value);
+        if (v <= db.profile.start) { alert('Конец дня должен быть позже начала'); render(); return; }
+        db.profile.end = v; save(); render();
+      };
+      endWrap.append(endLbl, endInp);
+
+      hoursRow.append(startWrap, endWrap);
+      hoursCard.appendChild(hoursRow);
+      wrap.appendChild(hoursCard);
+
+      // ===== УПРАВЛЕНИЕ ДНЁМ =====
+      const box = document.createElement('div');
+      box.className = 'card';
+
+      box.appendChild(createDateSelectorRow(newDate => {
+        st.date = newDate;
+        render();
+      }));
+
+      const isDayOff = (db.profile.daysOff || []).includes(st.date);
+
+      const dayOffBtn = document.createElement('button');
+      dayOffBtn.type = 'button';
+      dayOffBtn.className = 'btn-outline';
+      dayOffBtn.style.cssText = 'width:100%;' + (isDayOff
+        ? 'color:#10b981;border-color:#10b981'
+        : 'color:#ef4444;border-color:#ef4444');
+      dayOffBtn.textContent = isDayOff ? '✅ Вернуть рабочий день' : '🚫 Сделать день выходным';
+      dayOffBtn.onclick = () => {
+        if (!isDayOff) {
+          const dayBookings = db.bookings.filter(b => b.date === st.date);
+          if (dayBookings.length && !confirm(`На этот день есть ${dayBookings.length} записей. Всё равно сделать выходным? Существующие записи останутся.`)) return;
+          db.profile.daysOff.push(st.date);
+        } else {
+          db.profile.daysOff = db.profile.daysOff.filter(d => d !== st.date);
+        }
+        save();
+        render();
+      };
+      box.appendChild(dayOffBtn);
+
+      const list = db.bookings.filter(b => b.date === st.date).sort((a, b) => a.start - b.start);
+      const rev = list.reduce((s, b) => s + b.price, 0);
+
+      const revRow = document.createElement('div');
+      revRow.className = 'row';
+      revRow.style.cssText = 'padding:10px 12px;background:rgba(0,0,0,0.04);border-radius:12px';
+      revRow.innerHTML = `<span style="font-size:14px">Записей: <b>${list.length}</b></span><span style="font-size:16px">Выручка: <b>${rev} ₽</b></span>`;
+      box.appendChild(revRow);
+
+      if (isDayOff) {
+        const note = document.createElement('div');
+        note.style.cssText = 'text-align:center;padding:10px;opacity:0.7;font-size:14px;background:rgba(16,185,129,0.08);border-radius:12px';
+        note.textContent = 'Этот день отмечен как выходной. Клиенты не смогут записаться.';
+        box.appendChild(note);
+      } else {
+        const dayBlocks = (db.profile.blocks || [])
+          .filter(b => b.date === st.date)
+          .sort((a, b) => a.start - b.start);
+
+        if (dayBlocks.length) {
+          const bTitle = document.createElement('div');
+          bTitle.style.cssText = 'font-size:13px;font-weight:600;opacity:0.75';
+          bTitle.textContent = 'Перерывы и блокировки:';
+          box.appendChild(bTitle);
+
+          dayBlocks.forEach(bl => {
+            const blRow = document.createElement('div');
+            blRow.className = 'srv';
+            blRow.style.cursor = 'default';
+            const blLeft = document.createElement('div');
+            blLeft.innerHTML = `<b>${bl.label || 'Перерыв'}</b><div style="font-size:13px;opacity:0.75;margin-top:3px">${toTime(bl.start)}–${toTime(bl.end)}</div>`;
+            const blDel = document.createElement('button');
+            blDel.className = 'del-btn';
+            blDel.textContent = 'Удалить';
+            blDel.onclick = () => {
+              db.profile.blocks = db.profile.blocks.filter(x => x.id !== bl.id);
+              save();
+              render();
+            };
+            blRow.append(blLeft, blDel);
+            box.appendChild(blRow);
+          });
+        }
+
+        const addBlockForm = document.createElement('form');
+        addBlockForm.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.06)';
+
+        const formHint = document.createElement('div');
+        formHint.style.cssText = 'font-size:13px;font-weight:600;opacity:0.75';
+        formHint.textContent = 'Заблокировать время (например, обед):';
+
+        const bLabelInp = document.createElement('input');
+        bLabelInp.placeholder = 'Название (например, Обед)';
+
+        const bTimeRow = document.createElement('div');
+        bTimeRow.className = 'row';
+        const bStartInp = document.createElement('input');
+        bStartInp.type = 'time';
+        bStartInp.value = '14:00';
+        bStartInp.style.flex = '1';
+        const bEndInp = document.createElement('input');
+        bEndInp.type = 'time';
+        bEndInp.value = '15:00';
+        bEndInp.style.flex = '1';
+        bTimeRow.append(bStartInp, bEndInp);
+
+        const bAddBtn = document.createElement('button');
+        bAddBtn.className = 'btn-sm';
+        bAddBtn.type = 'submit';
+        bAddBtn.textContent = '+ Заблокировать';
+
+        addBlockForm.append(formHint, bLabelInp, bTimeRow, bAddBtn);
+        addBlockForm.onsubmit = e => {
+          e.preventDefault();
+          const s = timeToMin(bStartInp.value);
+          const en = timeToMin(bEndInp.value);
+          if (en <= s) { alert('Конец должен быть позже начала'); return; }
+          const conflict = db.bookings.some(bk => bk.date === st.date && s < bk.end && en > bk.start);
+          if (conflict && !confirm('Внимание: этот интервал пересекается с существующей записью. Всё равно заблокировать?')) return;
+          db.profile.blocks.push({
+            id: Date.now(),
+            date: st.date,
+            start: s,
+            end: en,
+            label: (bLabelInp.value || '').trim() || 'Перерыв'
+          });
+          save();
+          render();
+        };
+        box.appendChild(addBlockForm);
+      }
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'text-align:center;padding:20px;opacity:0.6;font-size:14px';
+        empty.textContent = 'Записей на эту дату нет';
+        box.appendChild(empty);
+      } else {
+        list.forEach(b => {
+          const row = document.createElement('div');
+          row.className = 'srv';
+          row.style.cursor = 'default';
+          row.style.alignItems = 'flex-start';
+
+          const left = document.createElement('div');
+          left.style.flex = '1';
+          left.style.minWidth = '0';
+
+          const head = document.createElement('b');
+          head.textContent = `${toTime(b.start)}–${toTime(b.end)} • ${b.name}`;
+          left.appendChild(head);
+
+          const phoneClean = b.phone.replace(/\D/g, '');
+          const phoneRow = document.createElement('div');
+          phoneRow.style.cssText = 'font-size:13px;margin-top:3px';
+          const phoneA = document.createElement('a');
+          phoneA.href = `tel:+${phoneClean}`;
+          phoneA.style.cssText = 'color:inherit;text-decoration:none';
+          phoneA.textContent = '📞 ' + b.phone;
+          phoneRow.appendChild(phoneA);
+          left.appendChild(phoneRow);
+
+          const itemsDiv = document.createElement('div');
+          itemsDiv.style.cssText = 'font-size:13px;opacity:0.7;margin-top:3px';
+          itemsDiv.textContent = b.items;
+          left.appendChild(itemsDiv);
+
+          const contactBtns = document.createElement('div');
+          contactBtns.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+
+          const callBtn = document.createElement('a');
+          callBtn.href = `tel:+${phoneClean}`;
+          callBtn.className = 'contact-pill';
+          callBtn.style.fontSize = '11px';
+          callBtn.style.padding = '5px 9px';
+          callBtn.textContent = '📞 Позвонить';
+          contactBtns.appendChild(callBtn);
+
+          const waBtn = document.createElement('a');
+          waBtn.href = `https://wa.me/${phoneClean}`;
+          waBtn.target = '_blank';
+          waBtn.rel = 'noopener noreferrer';
+          waBtn.className = 'contact-pill';
+          waBtn.style.fontSize = '11px';
+          waBtn.style.padding = '5px 9px';
+          waBtn.textContent = '💬 WhatsApp';
+          contactBtns.appendChild(waBtn);
+
+          const tgBtn = document.createElement('a');
+          tgBtn.href = `https://t.me/+${phoneClean}`;
+          tgBtn.target = '_blank';
+          tgBtn.rel = 'noopener noreferrer';
+          tgBtn.className = 'contact-pill';
+          tgBtn.style.fontSize = '11px';
+          tgBtn.style.padding = '5px 9px';
+          tgBtn.textContent = '✈️ Telegram';
+          contactBtns.appendChild(tgBtn);
+
+          left.appendChild(contactBtns);
+
+          const right = document.createElement('div');
+          right.style.textAlign = 'right';
+          right.style.flexShrink = '0';
+          const priceB = document.createElement('b');
+          priceB.textContent = b.price + ' ₽';
+          const del = document.createElement('button');
+          del.className = 'del-btn';
+          del.textContent = 'Отменить';
+          del.onclick = () => {
+            db.bookings = db.bookings.filter(x => x.id !== b.id);
+            save();
+            render();
+          };
+          right.append(priceB, document.createElement('br'), del);
+
+          row.append(left, right);
+          box.appendChild(row);
+        });
+      }
+
+      wrap.appendChild(box);
+    } else {
+      // ===== ПРИМЕРЫ РАБОТ =====
+      const portCard = document.createElement('div');
+      portCard.className = 'card';
+      const pTitle = document.createElement('b');
+      pTitle.textContent = 'Примеры работ';
+
+      const pGrid = document.createElement('div');
+      pGrid.className = 'port-grid-3';
+      db.portfolio.forEach((src, idx) => {
+        const item = document.createElement('div');
+        item.className = 'port-box has-img';
+        const img = document.createElement('img');
+        img.src = src;
+        const rmBtn = document.createElement('button');
+        rmBtn.textContent = '✕';
+        rmBtn.style.cssText = 'position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(0,0,0,0.65);color:#fff;font-size:12px;cursor:pointer';
+        rmBtn.onclick = e => {
+          e.stopPropagation();
+          db.portfolio.splice(idx, 1);
+          save();
+          render();
+        };
+        item.append(img, rmBtn);
+        pGrid.appendChild(item);
+      });
+
+      const addPortLabel = document.createElement('label');
+      addPortLabel.className = 'btn-outline';
+      addPortLabel.textContent = '+ Выбрать фото из галереи (можно несколько)';
+      const addPortInp = document.createElement('input');
+      addPortInp.type = 'file';
+      addPortInp.accept = 'image/*';
+      addPortInp.multiple = true;
+      addPortInp.style.display = 'none';
+      addPortInp.onchange = e => {
+        handleMultipleImages(e.target.files, 700, newUrls => {
+          db.portfolio.push(...newUrls);
+          save();
+          render();
+        });
+      };
+      addPortLabel.appendChild(addPortInp);
+
+      portCard.append(pTitle);
+      if (db.portfolio.length) portCard.appendChild(pGrid);
+      portCard.appendChild(addPortLabel);
+      wrap.appendChild(portCard);
+
+      // ===== ОФОРМЛЕНИЕ =====
+      const des = document.createElement('div');
+      des.className = 'card';
+      const dTitle = document.createElement('b');
+      dTitle.textContent = 'Оформление';
+
+      const logoRow = document.createElement('div');
+      logoRow.className = 'row';
+      const logoLabel = document.createElement('label');
+      logoLabel.className = 'btn-outline';
+      logoLabel.style.flex = '1';
+      logoLabel.textContent = db.profile.logo ? '🔄 Заменить логотип' : '+ Добавить логотип';
+      const logoInp = document.createElement('input');
+      logoInp.type = 'file';
+      logoInp.accept = 'image/*';
+      logoInp.style.display = 'none';
+      logoInp.onchange = e => {
+        handleImageUpload(e.target.files[0], 300, dataUrl => {
+          db.profile.logo = dataUrl;
+          save();
+          render();
+        });
+      };
+      logoLabel.appendChild(logoInp);
+      logoRow.appendChild(logoLabel);
+
+      if (db.profile.logo) {
+        const delLogo = document.createElement('button');
+        delLogo.type = 'button';
+        delLogo.className = 'btn-outline';
+        delLogo.style.color = '#ef4444';
+        delLogo.textContent = 'Удалить';
+        delLogo.onclick = () => { db.profile.logo = ''; save(); render(); };
+        logoRow.appendChild(delLogo);
+      }
+
+      const nInp = document.createElement('input');
+      nInp.value = db.profile.name;
+      nInp.placeholder = 'Название студии или имя';
+      nInp.oninput = e => { db.profile.name = e.target.value; save(); };
+
+      const bInp = document.createElement('textarea');
+      bInp.rows = 2;
+      bInp.value = db.profile.bio;
+      bInp.placeholder = 'Описание';
+      bInp.oninput = e => { db.profile.bio = e.target.value; save(); };
+
+      const bgSel = document.createElement('select');
+      [
+        ['tg_stars', 'Орнамент: Звёзды и искры'],
+        ['botanical', 'Орнамент: Ботаника'],
+        ['geo_dots', 'Орнамент: Геометрия'],
+        ['none', 'Выбрать цвет'],
+        ['custom', 'Свой фон (фото)']
+      ].forEach(([v, txt]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = txt; bgSel.appendChild(o);
+      });
+      bgSel.value = db.profile.bgMode;
+      bgSel.onchange = e => { db.profile.bgMode = e.target.value; save(); render(); };
+
+      des.append(dTitle, logoRow, nInp, bInp, bgSel);
+
+      if (db.profile.bgMode === 'none') {
+        const colorRow = document.createElement('div');
+        colorRow.className = 'row';
+        colorRow.style.cssText = 'padding:8px 12px;background:rgba(0,0,0,0.04);border-radius:12px';
+        const cLabel = document.createElement('span');
+        cLabel.style.fontSize = '14px';
+        cLabel.textContent = 'Палитра цвета:';
+        const colorWheel = document.createElement('input');
+        colorWheel.type = 'color';
+        colorWheel.value = db.profile.customColor || '#fce7f3';
+        colorWheel.oninput = e => {
+          db.profile.customColor = e.target.value;
+          save();
+          applyTheme();
+        };
+        colorRow.append(cLabel, colorWheel);
+        des.appendChild(colorRow);
+      }
+
+      if (db.profile.bgMode === 'custom') {
+        const fileLabel = document.createElement('label');
+        fileLabel.className = 'btn-outline';
+        fileLabel.textContent = db.profile.customBgImg ? '🔄 Заменить фоновое фото' : '📷 Загрузить фото фона';
+        const fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = 'image/*';
+        fileInp.style.display = 'none';
+        fileInp.onchange = e => {
+          handleImageUpload(e.target.files[0], 900, dataUrl => {
+            db.profile.customBgImg = dataUrl;
+            save();
+            render();
+          });
+        };
+        fileLabel.appendChild(fileInp);
+        des.appendChild(fileLabel);
+      }
+
+      const fSel = document.createElement('select');
+      [['', 'Шрифт: Современный без засечек'], ['font-serif', 'Шрифт: Элегантный с засечками'], ['font-mono', 'Шрифт: Моноширинный']].forEach(([v, txt]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = txt; fSel.appendChild(o);
+      });
+      fSel.value = db.profile.font;
+      fSel.onchange = e => { db.profile.font = e.target.value; save(); render(); };
+
+      const aSel = document.createElement('select');
+      [['center', 'Базовое выравнивание: По центру'], ['left', 'Базовое выравнивание: Слева']].forEach(([v, txt]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = txt; aSel.appendChild(o);
+      });
+      aSel.value = db.profile.align;
+      aSel.onchange = e => { db.profile.align = e.target.value; save(); render(); };
+
+      const pinInp = document.createElement('input');
+      pinInp.value = db.profile.pin;
+      pinInp.placeholder = 'ПИН-код для входа в кабинет';
+      pinInp.onchange = e => { db.profile.pin = e.target.value; save(); };
+
+      const previewBtn = document.createElement('button');
+      previewBtn.type = 'button';
+      previewBtn.className = 'btn';
+      previewBtn.textContent = '👁 Как видит клиент';
+      previewBtn.onclick = () => go('preview');
+
+      des.append(fSel, aSel, pinInp, previewBtn);
+      wrap.appendChild(des);
+
+      // ===== КОНТАКТЫ =====
+      const contactsCard = document.createElement('div');
+      contactsCard.className = 'card';
+      const ctTitle = document.createElement('b');
+      ctTitle.textContent = '📞 Контакты для клиентов';
+      const ctHint = document.createElement('div');
+      ctHint.style.cssText = 'font-size:12px;opacity:0.65';
+      ctHint.textContent = 'Показываются на главной странице, чтобы клиент мог быстро связаться';
+      contactsCard.append(ctTitle, ctHint);
+
+      if (!db.profile.contacts) db.profile.contacts = { phone: '', telegram: '', whatsapp: '', address: '' };
+
+      const ctPhone = document.createElement('input');
+      ctPhone.type = 'tel';
+      ctPhone.placeholder = 'Телефон (+7 999 123-45-67)';
+      ctPhone.value = db.profile.contacts.phone || '';
+      ctPhone.oninput = e => { db.profile.contacts.phone = e.target.value; save(); };
+
+      const ctTg = document.createElement('input');
+      ctTg.placeholder = 'Telegram (username без @)';
+      ctTg.value = db.profile.contacts.telegram || '';
+      ctTg.oninput = e => { db.profile.contacts.telegram = e.target.value; save(); };
+
+      const ctWa = document.createElement('input');
+      ctWa.type = 'tel';
+      ctWa.placeholder = 'WhatsApp (номер телефона)';
+      ctWa.value = db.profile.contacts.whatsapp || '';
+      ctWa.oninput = e => { db.profile.contacts.whatsapp = e.target.value; save(); };
+
+      const ctAddr = document.createElement('input');
+      ctAddr.placeholder = 'Адрес / город';
+      ctAddr.value = db.profile.contacts.address || '';
+      ctAddr.oninput = e => { db.profile.contacts.address = e.target.value; save(); };
+
+      contactsCard.append(ctPhone, ctTg, ctWa, ctAddr);
+      wrap.appendChild(contactsCard);
+
+      // ===== РЕЗЕРВНАЯ КОПИЯ =====
+      const backupCard = document.createElement('div');
+      backupCard.className = 'card';
+      const bkTitle = document.createElement('b');
+      bkTitle.textContent = '💾 Резервная копия';
+      const bkHint = document.createElement('div');
+      bkHint.style.cssText = 'font-size:12px;opacity:0.65';
+      bkHint.textContent = 'Все данные хранятся в браузере. Скачивайте копию, чтобы не потерять записи при очистке кэша.';
+      backupCard.append(bkTitle, bkHint);
+
+      const exportBtn = document.createElement('button');
+      exportBtn.type = 'button';
+      exportBtn.className = 'btn-outline';
+      exportBtn.textContent = '📥 Скачать резервную копию (JSON)';
+      exportBtn.onclick = () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `salon-backup-${today()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const importLabel = document.createElement('label');
+      importLabel.className = 'btn-outline';
+      importLabel.textContent = '📤 Загрузить из файла';
+      importLabel.style.cursor = 'pointer';
+      const importInp = document.createElement('input');
+      importInp.type = 'file';
+      importInp.accept = 'application/json,.json';
+      importInp.style.display = 'none';
+      importInp.onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (!data.profile || !Array.isArray(data.services)) {
+              alert('Файл не похож на резервную копию');
+              return;
+            }
+            if (!confirm('Заменить все текущие данные данными из файла?')) return;
+            db = data;
+            migrateDb();
+            save();
+            render();
+            alert('✅ Данные восстановлены');
+          } catch (err) {
+            alert('Ошибка чтения файла: ' + err.message);
+          }
+        };
+        reader.readAsText(file);
+      };
+      importLabel.appendChild(importInp);
+
+      backupCard.append(exportBtn, importLabel);
+      wrap.appendChild(backupCard);
+
+      // ===== УСЛУГИ =====
+      const srv = document.createElement('div');
+      srv.className = 'card';
+      const sTitle = document.createElement('b');
+      sTitle.textContent = 'Услуги, цены и длительность';
+      srv.appendChild(sTitle);
+
+      db.services.forEach(s => {
+        const isEditing = st.editingService === s.id;
+        const r = document.createElement('div');
+        r.style.cssText = 'padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.06)';
+
+        if (isEditing) {
+          const editForm = document.createElement('form');
+          editForm.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+
+          const tEdit = document.createElement('input');
+          tEdit.value = s.title;
+          tEdit.placeholder = 'Название';
+          tEdit.required = true;
+
+          const dEdit = document.createElement('input');
+          dEdit.value = s.desc || '';
+          dEdit.placeholder = 'Описание';
+
+          const durEdit = document.createElement('input');
+          durEdit.type = 'number';
+          durEdit.step = '15';
+          durEdit.min = '5';
+          durEdit.value = s.dur;
+          durEdit.placeholder = 'Длительность, мин';
+          durEdit.required = true;
+
+          const priceEdit = document.createElement('input');
+          priceEdit.type = 'number';
+          priceEdit.min = '0';
+          priceEdit.value = s.price;
+          priceEdit.placeholder = 'Цена, ₽';
+          priceEdit.required = true;
+
+          const btnRow = document.createElement('div');
+          btnRow.className = 'row';
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'submit';
+          saveBtn.className = 'btn-sm';
+          saveBtn.style.flex = '1';
+          saveBtn.textContent = 'Сохранить';
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn-outline';
+          cancelBtn.style.flex = '1';
+          cancelBtn.textContent = 'Отмена';
+          cancelBtn.onclick = () => { st.editingService = null; render(); };
+          btnRow.append(saveBtn, cancelBtn);
+
+          editForm.append(tEdit, dEdit, durEdit, priceEdit, btnRow);
+          editForm.onsubmit = e => {
+            e.preventDefault();
+            s.title = tEdit.value.trim() || s.title;
+            s.desc = dEdit.value.trim();
+            s.dur = Math.max(5, Number(durEdit.value) || s.dur);
+            s.price = Math.max(0, Number(priceEdit.value) || s.price);
+            st.editingService = null;
+            save();
+            render();
+          };
+          r.appendChild(editForm);
+        } else {
+          r.className = 'row';
+          const info = document.createElement('div');
+          info.style.cssText = 'font-size:14px;flex:1;min-width:0';
+          info.innerHTML = `<b>${s.title}</b><div style="font-size:12px;opacity:0.7">${toDur(s.dur)} • ${s.price} ₽</div>`;
+
+          const btns = document.createElement('div');
+          btns.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'del-btn';
+          editBtn.style.color = '#3b82f6';
+          editBtn.textContent = 'Изменить';
+          editBtn.onclick = () => { st.editingService = s.id; render(); };
+
+          const del = document.createElement('button');
+          del.className = 'del-btn';
+          del.textContent = 'Удалить';
+          del.onclick = () => {
+            if (confirm(`Удалить услугу «${s.title}»?`)) {
+              db.services = db.services.filter(x => x.id !== s.id);
+              save();
+              render();
+            }
+          };
+
+          btns.append(editBtn, del);
+          r.append(info, btns);
+        }
+        srv.appendChild(r);
+      });
+
+      const addF = document.createElement('form');
+      addF.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-top:8px';
+      const tInp = document.createElement('input'); tInp.placeholder = 'Название услуги'; tInp.required = true;
+      const descInp = document.createElement('input'); descInp.placeholder = 'Краткое описание';
+      const durInp = document.createElement('input'); durInp.type = 'number'; durInp.step = '15'; durInp.placeholder = 'Длительность (мин, например 60)'; durInp.required = true;
+      const prInp = document.createElement('input'); prInp.type = 'number'; prInp.placeholder = 'Цена (₽)'; prInp.required = true;
+
+      const addBtn = document.createElement('button'); addBtn.className = 'btn-sm'; addBtn.type = 'submit'; addBtn.textContent = '+ Добавить услугу';
+      addF.append(tInp, descInp, durInp, prInp, addBtn);
+      addF.onsubmit = e => {
+        e.preventDefault();
+        db.services.push({ id: Date.now(), title: tInp.value, desc: descInp.value, dur: Number(durInp.value), price: Number(prInp.value) });
+        save();
+        render();
+      };
+      srv.appendChild(addF);
+      wrap.appendChild(srv);
+    }
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (st.modalIdx === null) return;
+  if (e.key === 'Escape') { st.modalIdx = null; render(); }
+  else if (e.key === 'ArrowLeft') prevPhoto();
+  else if (e.key === 'ArrowRight') nextPhoto();
+});
+
+render();
+</script>
+</body>
+</html>
