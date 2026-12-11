@@ -71,6 +71,7 @@
     background: rgba(255,255,255,0.65);
     z-index: 5;
   }
+  
   .drag-badge {
     position: absolute;
     top: -9px;
@@ -87,11 +88,31 @@
     pointer-events: none;
   }
 
+  .resize-badge {
+    position: absolute;
+    bottom: -9px;
+    right: -9px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    cursor: nwse-resize;
+    z-index: 10;
+    touch-action: none;
+    user-select: none;
+  }
+
   .studio-logo {
     display: block;
     border: 2px solid rgba(255,255,255,0.9);
     box-shadow: 0 3px 10px rgba(0,0,0,0.1);
     object-fit: cover;
+    transition: none;
   }
 
   .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -173,12 +194,12 @@
   .slot.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
   input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; color-scheme: light; }
+  input::placeholder { color: rgba(0,0,0,0.35); }
   input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
   input[type="time"] { display: block; text-align: center; padding: 10px 4px; }
   input[type="color"] { padding: 2px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0; }
   input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
   input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
-  input[type="range"] { padding: 0; }
 
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
   .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
@@ -435,37 +456,29 @@ function formatPhoneMask(rawValue) {
   if (digits.startsWith('7') || digits.startsWith('8')) digits = digits.slice(1);
   digits = digits.slice(0, 10);
 
-  let res = '+7 (';
-  if (digits.length === 0) return '+7 (   )';
-  res += digits.slice(0, 3);
-  if (digits.length < 3) {
-    res += ' '.repeat(3 - digits.length) + ')';
-    return res;
-  }
-  res += ') ';
-  res += digits.slice(3, 6);
+  if (digits.length === 0) return '';
+  
+  let res = '+7 (' + digits.slice(0, 3);
+  if (digits.length >= 3) res += ') ' + digits.slice(3, 6);
   if (digits.length > 6) res += '-' + digits.slice(6, 8);
   if (digits.length > 8) res += '-' + digits.slice(8, 10);
   return res;
 }
 
-function applyPhoneMask(input) {
-  input.onfocus = () => {
-    if (input.value === '+7 (   )' || input.value === '') {
-      input.value = '+7 (   )';
-      setTimeout(() => input.setSelectionRange(4, 4), 10);
-    }
-  };
+function setupPhoneInput(input, onInputCallback) {
   input.oninput = e => {
-    const formatted = formatPhoneMask(e.target.value);
-    input.value = formatted;
-    const lastDigitPos = formatted.search(/\d(?!.*\d)/);
-    if (lastDigitPos !== -1) {
-      const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
-      input.setSelectionRange(nextPos, nextPos);
-    } else {
-      input.setSelectionRange(4, 4);
+    const raw = e.target.value;
+    const formatted = formatPhoneMask(raw);
+    
+    if (raw !== formatted) {
+      input.value = formatted;
+      const lastDigitPos = formatted.search(/\d(?!.*\d)/);
+      if (lastDigitPos !== -1) {
+        const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
+        input.setSelectionRange(nextPos, nextPos);
+      }
     }
+    if (onInputCallback) onInputCallback(formatted);
   };
 }
 
@@ -505,7 +518,7 @@ function handleImageUpload(file, maxWidth, callback) {
       canvas.height = img.height * scale;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/png')); // PNG лучше сохраняет прозрачность для логотипов
+      callback(canvas.toDataURL('image/png')); 
     };
     img.src = e.target.result;
   };
@@ -566,6 +579,7 @@ function makeDraggable(el, key, container) {
   let startX = 0, startY = 0, origX = pos.x, origY = pos.y, dragging = false;
 
   el.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('resize-badge')) return; // Prevent drag when resizing
     dragging = true;
     el.setPointerCapture(e.pointerId);
     startX = e.clientX;
@@ -590,6 +604,59 @@ function makeDraggable(el, key, container) {
     if (!dragging) return;
     dragging = false;
     el.releasePointerCapture(e.pointerId);
+    save();
+  });
+}
+
+function makeResizable(el, type) {
+  const badge = document.createElement('span');
+  badge.className = 'resize-badge';
+  badge.textContent = '⤡';
+  el.appendChild(badge);
+
+  let startX, startY, origW, origH, dragging = false;
+
+  badge.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    dragging = true;
+    badge.setPointerCapture(e.pointerId);
+    startX = e.clientX;
+    startY = e.clientY;
+    
+    if (type === 'logo') {
+      origW = db.profile.logoSize || 68;
+      origH = origW;
+    } else if (type === 'top') {
+      origH = db.profile.topHeight || 170;
+    }
+  });
+
+  badge.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    
+    if (type === 'logo') {
+      const delta = Math.max(dx, dy);
+      const newSize = Math.max(30, Math.min(300, origW + delta));
+      db.profile.logoSize = newSize;
+      
+      const img = el.querySelector('img');
+      if (img) {
+        img.style.width = newSize + 'px';
+        img.style.height = newSize + 'px';
+      }
+    } else if (type === 'top') {
+      const newHeight = Math.max(80, Math.min(600, origH + dy));
+      db.profile.topHeight = newHeight;
+      el.style.minHeight = newHeight + 'px';
+    }
+  });
+
+  badge.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    badge.releasePointerCapture(e.pointerId);
     save();
   });
 }
@@ -727,6 +794,8 @@ function buildHeroContent(app, isPreview) {
   top.className = 'hero-top ' + (p.align === 'left' ? 'left-mode' : 'center-mode');
   top.style.minHeight = (p.topHeight || 170) + 'px';
 
+  if (isPreview) makeResizable(top, 'top');
+
   const hasLogo = Boolean(p.logo);
   const hasName = Boolean(p.name && p.name.trim());
   const hasBio = Boolean(p.bio && p.bio.trim());
@@ -738,7 +807,6 @@ function buildHeroContent(app, isPreview) {
     img.src = p.logo;
     img.className = 'studio-logo';
     
-    // Настройки размера, формы и позиции
     const sz = p.logoSize || 68;
     img.style.width = sz + 'px';
     img.style.height = sz + 'px';
@@ -747,8 +815,10 @@ function buildHeroContent(app, isPreview) {
     img.style.objectPosition = p.logoPos || 'center';
 
     logoWrap.appendChild(img);
-    if (isPreview) makeDraggable(logoWrap, 'logo', top);
-    else {
+    if (isPreview) {
+      makeDraggable(logoWrap, 'logo', top);
+      makeResizable(logoWrap, 'logo');
+    } else {
       const pos = p.pos.logo || { x: 0, y: 0 };
       logoWrap.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
     }
@@ -1085,8 +1155,11 @@ function render() {
 
         const pInp = document.createElement('input');
         pInp.type = 'tel';
-        pInp.value = '+7 (   )';
-        applyPhoneMask(pInp);
+        pInp.placeholder = 'Телефон без +7';
+        
+        setupPhoneInput(pInp, (formatted) => {
+          // Optional callback
+        });
 
         const sub = document.createElement('button');
         sub.className = 'btn'; sub.type = 'submit';
@@ -1096,7 +1169,7 @@ function render() {
           e.preventDefault();
           const digitsCount = pInp.value.replace(/\D/g, '').length;
           if (digitsCount < 11) {
-            alert('Пожалуйста, введите номер телефона полностью (10 цифр после +7)');
+            alert('Пожалуйста, введите номер телефона полностью');
             return;
           }
           const newBooking = {
@@ -1175,8 +1248,7 @@ function render() {
     app.appendChild(wrap);
 
     const tabs = document.createElement('div');
-    tabs.className = 'row';
-    tabs.style.alignItems = 'stretch';
+    tabs.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;';
     const b1 = document.createElement('button');
     b1.className = 'tab-btn ' + (st.tab === 'cal' ? 'active' : 'inactive');
     b1.textContent = '📅 Календарь и выручка';
@@ -1528,16 +1600,6 @@ function render() {
         const logoOpts = document.createElement('div');
         logoOpts.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,0.03);border-radius:12px;';
 
-        const szRow = document.createElement('div');
-        szRow.style.cssText = 'display:flex;align-items:center;gap:8px';
-        szRow.innerHTML = '<span style="font-size:12px">Размер:</span>';
-        const szInp = document.createElement('input');
-        szInp.type = 'range';
-        szInp.min = '40'; szInp.max = '200'; szInp.value = db.profile.logoSize;
-        szInp.style.flex = '1';
-        szInp.oninput = e => { db.profile.logoSize = Number(e.target.value); save(); applyTheme(); render(); };
-        szRow.appendChild(szInp);
-
         const shapeRow = document.createElement('div');
         shapeRow.style.cssText = 'display:flex;align-items:center;gap:8px';
         shapeRow.innerHTML = '<span style="font-size:12px">Форма:</span>';
@@ -1562,19 +1624,9 @@ function render() {
         posSel.onchange = e => { db.profile.logoPos = e.target.value; save(); render(); };
         posRow.appendChild(posSel);
 
-        logoOpts.append(szRow, shapeRow, posRow);
+        logoOpts.append(shapeRow, posRow);
         des.appendChild(logoOpts);
       }
-
-      const thRow = document.createElement('div');
-      thRow.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
-      thRow.innerHTML = '<span style="font-size:12px;opacity:0.7">Высота блока с названием:</span>';
-      const thInp = document.createElement('input');
-      thInp.type = 'range';
-      thInp.min = '100'; thInp.max = '400'; thInp.value = db.profile.topHeight;
-      thInp.oninput = e => { db.profile.topHeight = Number(e.target.value); save(); };
-      thRow.appendChild(thInp);
-      des.appendChild(thRow);
 
       const nInp = document.createElement('input');
       nInp.value = db.profile.name;
@@ -1681,15 +1733,9 @@ function render() {
 
       const ctPhone = document.createElement('input');
       ctPhone.type = 'tel';
-      ctPhone.placeholder = '+7 (   )';
+      ctPhone.placeholder = 'Телефон без +7';
       ctPhone.value = db.profile.contacts.phone || '';
-      applyPhoneMask(ctPhone);
-      ctPhone.oninput = e => {
-        db.profile.contacts.phone = e.target.value;
-        save();
-      };
-      // Возвращаем маску после принудительного вызова applyPhoneMask
-      if (!ctPhone.value) ctPhone.value = '+7 (   )';
+      setupPhoneInput(ctPhone, val => { db.profile.contacts.phone = val; save(); });
 
       const ctTg = document.createElement('input');
       ctTg.placeholder = 'Telegram (username без @)';
@@ -1698,14 +1744,9 @@ function render() {
 
       const ctWa = document.createElement('input');
       ctWa.type = 'tel';
-      ctWa.placeholder = '+7 (   )';
+      ctWa.placeholder = 'WhatsApp без +7';
       ctWa.value = db.profile.contacts.whatsapp || '';
-      applyPhoneMask(ctWa);
-      ctWa.oninput = e => {
-        db.profile.contacts.whatsapp = e.target.value;
-        save();
-      };
-      if (!ctWa.value) ctWa.value = '+7 (   )';
+      setupPhoneInput(ctWa, val => { db.profile.contacts.whatsapp = val; save(); });
 
       const ctAddr = document.createElement('input');
       ctAddr.placeholder = 'Адрес / город';
