@@ -278,8 +278,10 @@
   }
   .modal-close:active { background: rgba(255,255,255,0.3); }
   
-  .modal-img-wrap { position: relative; width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: center; }
-  .modal-img-wrap img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 16px; user-select: none; -webkit-user-drag: none; }
+  /* ИСПРАВЛЕНИЕ: Скругление фото */
+  .modal-img-wrap { position: relative; width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: center; border-radius: 24px; overflow: hidden; }
+  .modal-img-wrap img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 24px; user-select: none; -webkit-user-drag: none; }
+  
   .modal-arrow {
     position: absolute;
     top: 50%;
@@ -397,7 +399,6 @@ const DEFAULT_DB = {
 
 let db = JSON.parse(localStorage.getItem('salon_mvp_v8_clean')) || JSON.parse(JSON.stringify(DEFAULT_DB));
 
-// ИСПРАВЛЕНИЕ: Оборачиваем сохранение в try/catch, чтобы избежать зависания при переполнении памяти
 const save = () => {
   try {
     localStorage.setItem('salon_mvp_v8_clean', JSON.stringify(db));
@@ -438,7 +439,7 @@ let st = {
   editingService: null,
   lastBooking: null,
   submitting: false,
-  editingLogo: false // Новое состояние для окна настройки лого
+  editingLogo: false
 };
 
 function computeColorsFromHex(hex) {
@@ -516,20 +517,13 @@ function formatPhoneMask(rawValue) {
   return res;
 }
 
+// ИСПРАВЛЕНИЕ: Упрощенная и безопасная маска без setSelectionRange, чтобы не сбивать клавиатуру
 function setupPhoneInput(input, onInputCallback) {
   input.oninput = e => {
     const raw = e.target.value;
     const formatted = formatPhoneMask(raw);
-    
     if (raw !== formatted) {
       input.value = formatted;
-      const lastDigitPos = formatted.search(/\d(?!.*\d)/);
-      if (lastDigitPos !== -1) {
-        const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
-        input.setSelectionRange(nextPos, nextPos);
-      } else {
-        input.setSelectionRange(0, 0);
-      }
     }
     if (onInputCallback) onInputCallback(formatted);
   };
@@ -996,7 +990,6 @@ function buildHeroContent(app, isPreview) {
         a.className = 'contact-pill';
         a.href = href;
         a.textContent = icon + ' ' + label;
-        // Для внешних ссылок на карты оставляем target, для приложений убираем
         if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
         contactsRow.appendChild(a);
       };
@@ -1006,7 +999,7 @@ function buildHeroContent(app, isPreview) {
       if (c.telegram) {
         let tgVal = c.telegram.trim().replace(/^@/, '');
         let tgLink = /^[+\d\s()-]+$/.test(tgVal) ? '+' + tgVal.replace(/\D/g, '') : tgVal;
-        // Убран target="_blank" для корректного открытия приложения на телефоне
+        // Убран target="_blank", чтобы на телефоне открывалось приложение
         const a = document.createElement('a');
         a.className = 'contact-pill';
         a.href = `https://t.me/${tgLink}`;
@@ -1015,7 +1008,7 @@ function buildHeroContent(app, isPreview) {
       }
       
       if (c.whatsapp) {
-        const waNum = c.whatsapp.replace(/\D/g, '');
+        const waNum = c.whatsapp.replace(/\D/g, '').replace(/^8/, '7');
         const a = document.createElement('a');
         a.className = 'contact-pill';
         a.href = `https://wa.me/${waNum}`;
@@ -1054,7 +1047,6 @@ function render() {
 
   if (st.modalIdx !== null) renderModal(app);
 
-  // ОКНО НАСТРОЙКИ ЛОГОТИПА
   if (st.editingLogo && db.profile.logo) {
     const modal = document.createElement('div');
     modal.className = 'modal';
@@ -1316,14 +1308,14 @@ function render() {
         info.innerHTML = `Запись на <b>${formatDateRu(st.date)}</b> с <b>${toTime(st.slot)}</b> до <b>${toTime(st.slot + totDur)}</b>`;
 
         const nInp = document.createElement('input');
+        nInp.type = 'text'; // ИСПРАВЛЕНИЕ: text вместо tel
         nInp.placeholder = 'Ваше имя';
         nInp.required = true;
-        nInp.disabled = st.submitting;
 
         const pInp = document.createElement('input');
-        pInp.type = 'tel';
+        pInp.type = 'text'; // ИСПРАВЛЕНИЕ: text вместо tel
+        pInp.inputMode = 'tel'; // ИСПРАВЛЕНИЕ: показываем цифровую клавиатуру
         pInp.placeholder = 'Телефон без +7';
-        pInp.disabled = st.submitting;
         
         setupPhoneInput(pInp, (formatted) => {
         });
@@ -1638,7 +1630,7 @@ function render() {
           head.textContent = `${toTime(b.start)}–${toTime(b.end)} • ${b.name}`;
           left.appendChild(head);
 
-          const phoneClean = b.phone.replace(/\D/g, '');
+          const phoneClean = b.phone.replace(/\D/g, '').replace(/^8/, '7');
           const phoneRow = document.createElement('div');
           phoneRow.style.cssText = 'font-size:13px;margin-top:3px';
           const phoneA = document.createElement('a');
@@ -1770,7 +1762,7 @@ function render() {
         handleImageUpload(e.target.files[0], 800, dataUrl => {
           db.profile.logo = dataUrl;
           save();
-          st.editingLogo = true; // Открываем окно настройки
+          st.editingLogo = true;
           render();
         });
       };
@@ -1788,7 +1780,6 @@ function render() {
       }
       des.appendChild(logoRow);
 
-      // Кнопка настройки, если лого уже есть
       if (db.profile.logo) {
         const editLogoBtn = document.createElement('button');
         editLogoBtn.className = 'btn-outline';
@@ -1910,7 +1901,7 @@ function render() {
       if (!db.profile.contacts) db.profile.contacts = { phone: '', telegram: '', whatsapp: '', address: '' };
 
       const ctPhone = document.createElement('input');
-      ctPhone.type = 'tel';
+      ctPhone.type = 'text'; ctPhone.inputMode = 'tel';
       ctPhone.placeholder = 'Телефон без +7';
       ctPhone.value = db.profile.contacts.phone || '';
       setupPhoneInput(ctPhone, val => { db.profile.contacts.phone = val; save(); });
@@ -1921,7 +1912,7 @@ function render() {
       ctTg.oninput = e => { db.profile.contacts.telegram = e.target.value; save(); };
 
       const ctWa = document.createElement('input');
-      ctWa.type = 'tel';
+      ctWa.type = 'text'; ctWa.inputMode = 'tel';
       ctWa.placeholder = 'WhatsApp без +7';
       ctWa.value = db.profile.contacts.whatsapp || '';
       setupPhoneInput(ctWa, val => { db.profile.contacts.whatsapp = val; save(); });
