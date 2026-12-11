@@ -44,7 +44,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* Изменено на flex-start, чтобы контент не прыгал при ресайзе */
+    justify-content: flex-start; 
+    padding-top: 30px;
     gap: 8px;
     flex-shrink: 0;
     overflow: visible; 
@@ -202,14 +204,35 @@
 
   input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; color-scheme: light; }
   input::placeholder { color: rgba(0,0,0,0.35); }
+  
+  /* ФИКС ДЛЯ ВРЕМЕНИ */
   input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
-  input[type="time"] { display: block; width: 100%; text-align: center; padding: 10px 8px; box-sizing: border-box; }
+  input[type="time"] { 
+    -webkit-appearance: none; 
+    -moz-appearance: none; 
+    appearance: none; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    text-align: center; 
+    padding: 10px 4px; 
+    min-height: 48px;
+  }
+  input[type="time"]::-webkit-date-and-time-value { text-align: center; margin: 0; }
+  
   input[type="color"] { padding: 2px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0; }
   input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
   input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
 
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
-  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  
+  /* ФИКС СЕТКИ ВРЕМЕНИ */
+  .time-row { 
+    display: grid; 
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); 
+    gap: 12px; 
+    width: 100%; 
+  }
   .time-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .time-row label { font-size: 12px; opacity: 0.75; }
 
@@ -526,7 +549,6 @@ function deleteBooking(id) {
   render();
 }
 
-// Улучшенная загрузка: сохраняем в PNG без потери качества, увеличиваем максимальную ширину
 function handleImageUpload(file, maxWidth, callback) {
   if (!file) return;
   const reader = new FileReader();
@@ -715,6 +737,11 @@ function makeICS(b) {
     `DESCRIPTION:${esc(b.name + ' — ' + b.items + ' — ' + b.price + ' ₽')}`,
     `LOCATION:${esc(db.profile.name)}`,
     'STATUS:CONFIRMED',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Reminder',
+    'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR'
   ].join('\r\n');
@@ -1049,20 +1076,23 @@ function render() {
       const gcalStart = `${b.date.replace(/-/g,'')}T${toTime(b.start).replace(':','')}00`;
       const gcalEnd = `${b.date.replace(/-/g,'')}T${toTime(b.end).replace(':','')}00`;
       const detailsText = `Мастер: ${db.profile.name}\nКлиент: ${b.name}\nУслуги: ${b.items}\nСтоимость: ${b.price} ₽`;
-      const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.items)}&dates=${gcalStart}/${gcalEnd}&details=${encodeURIComponent(detailsText)}&location=${encodeURIComponent(db.profile.contacts?.address || '')}`;
+      
+      // Ссылка для напоминания (с добавлением за 2 часа)
+      const gcalReminderUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.items)}&dates=${gcalStart}/${gcalEnd}&details=${encodeURIComponent(detailsText)}&location=${encodeURIComponent(db.profile.contacts?.address || '')}&reminders=popup:120`;
 
-      const calLink = document.createElement('a');
-      calLink.href = gcalUrl;
-      calLink.target = '_blank';
-      calLink.rel = 'noopener noreferrer';
-      calLink.className = 'btn-outline';
-      calLink.style.textDecoration = 'none';
-      calLink.textContent = '📅 Добавить в Google Calendar';
+      const reminderLink = document.createElement('a');
+      reminderLink.href = gcalReminderUrl;
+      reminderLink.target = '_blank';
+      reminderLink.rel = 'noopener noreferrer';
+      reminderLink.className = 'btn-outline';
+      reminderLink.style.textDecoration = 'none';
+      reminderLink.textContent = '⏰ Создать напоминание';
 
-      const icsBtn = document.createElement('button');
-      icsBtn.className = 'btn-outline';
-      icsBtn.textContent = '💾 Скачать .ics (Apple/Outlook)';
-      icsBtn.onclick = () => {
+      // Кнопка добавления в календарь (скачивание .ics)
+      const calBtn = document.createElement('button');
+      calBtn.className = 'btn-outline';
+      calBtn.textContent = '📅 Добавить в календарь телефона';
+      calBtn.onclick = () => {
         const blob = new Blob([makeICS(b)], { type: 'text/calendar;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1072,30 +1102,12 @@ function render() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
 
-      const copyBtn = document.createElement('button');
-      copyBtn.className = 'btn-outline';
-      copyBtn.textContent = '📋 Скопировать детали';
-      copyBtn.onclick = () => {
-        const text = `Запись к ${db.profile.name}\nДата: ${formatDateRu(b.date)}\nВремя: ${toTime(b.start)}–${toTime(b.end)}\nУслуги: ${b.items}\nСумма: ${b.price} ₽`;
-        const done = () => {
-          copyBtn.textContent = '✅ Скопировано!';
-          setTimeout(() => { copyBtn.textContent = '📋 Скопировать детали'; }, 2000);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(() => {
-            prompt('Скопируйте текст вручную:', text);
-          });
-        } else {
-          prompt('Скопируйте текст вручную:', text);
-        }
-      };
-
       const homeBtn = document.createElement('button');
       homeBtn.className = 'btn';
       homeBtn.textContent = 'Вернуться на главную';
       homeBtn.onclick = () => go('home');
 
-      msg.append(okTitle, okSub, details, calLink, icsBtn, copyBtn, homeBtn);
+      msg.append(okTitle, okSub, details, reminderLink, calBtn, homeBtn);
       wrap.appendChild(msg);
       return;
     }
@@ -1632,7 +1644,6 @@ function render() {
       logoInp.accept = 'image/*';
       logoInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
       logoInp.onchange = e => {
-        // Увеличено до 800 для сохранения качества
         handleImageUpload(e.target.files[0], 800, dataUrl => {
           db.profile.logo = dataUrl;
           save();
@@ -1739,7 +1750,6 @@ function render() {
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
         fileInp.accept = 'image/*';
-        // Скрываем корректно, чтобы клик срабатывал на всех устройствах
         fileInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
         fileInp.onchange = e => {
           handleImageUpload(e.target.files[0], 900, dataUrl => {
