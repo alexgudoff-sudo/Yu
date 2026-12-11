@@ -47,10 +47,8 @@
     justify-content: center;
     gap: 8px;
     flex-shrink: 0;
-    /* Убрали overflow: hidden, чтобы значок ресайза был виден */
     overflow: visible; 
   }
-  /* Псевдоэлемент для обрезки фона по скругленным углам */
   .hero-top::before {
     content: '';
     position: absolute;
@@ -121,10 +119,9 @@
   .studio-logo {
     display: block;
     max-width: 100%;
-    /* Убраны border, box-shadow и принудительные размеры */
   }
 
-  .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 10px; }
+  .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 10px; margin-bottom: 38px; }
   .hero-bot { margin-top: auto; margin-bottom: 12vh; display: flex; flex-direction: column; gap: 8px; }
 
   .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
@@ -133,6 +130,7 @@
   
   .btn { width: 100%; background: var(--accent); color: var(--accent-text); border: none; padding: 15px 20px; border-radius: 14px; font-weight: 600; cursor: pointer; font-size: 16px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.12); transition: transform 0.1s; }
   .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
   
   .tab-btn {
     flex: 1;
@@ -205,14 +203,14 @@
   input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; color-scheme: light; }
   input::placeholder { color: rgba(0,0,0,0.35); }
   input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
-  input[type="time"] { display: block; text-align: center; padding: 10px 4px; }
+  input[type="time"] { display: block; width: 100%; text-align: center; padding: 10px 8px; box-sizing: border-box; }
   input[type="color"] { padding: 2px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0; }
   input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
   input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
 
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
-  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-  .time-row > div { display: flex; flex-direction: column; gap: 4px; }
+  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .time-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .time-row label { font-size: 12px; opacity: 0.75; }
 
   .del-btn { color: #ef4444; background: none; border: none; cursor: pointer; font-size: 13px; padding: 4px; font-weight: 600; }
@@ -408,7 +406,8 @@ let st = {
   ok: false,
   pinErr: false,
   editingService: null,
-  lastBooking: null
+  lastBooking: null,
+  submitting: false
 };
 
 function computeColorsFromHex(hex) {
@@ -469,7 +468,7 @@ function formatPhoneMask(rawValue) {
   let digits = rawValue.replace(/\D/g, '');
   if (digits.startsWith('7') || digits.startsWith('8')) digits = digits.slice(1);
   digits = digits.slice(0, 10);
-  if (digits.length === 0) return ''; // Позволяем полное удаление
+  if (digits.length === 0) return '';
   
   let res = '+7 (' + digits.slice(0, 3);
   if (digits.length > 3) res += ') ' + digits.slice(3, 6);
@@ -521,6 +520,13 @@ function go(screen) {
   render();
 }
 
+function deleteBooking(id) {
+  db.bookings = db.bookings.filter(x => x.id !== id);
+  save();
+  render();
+}
+
+// Улучшенная загрузка: сохраняем в PNG без потери качества, увеличиваем максимальную ширину
 function handleImageUpload(file, maxWidth, callback) {
   if (!file) return;
   const reader = new FileReader();
@@ -532,6 +538,8 @@ function handleImageUpload(file, maxWidth, callback) {
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       callback(canvas.toDataURL('image/png')); 
     };
@@ -653,7 +661,7 @@ function makeResizable(el, type) {
     
     if (type === 'logo') {
       const delta = Math.max(dx, dy);
-      const newSize = Math.max(30, Math.min(600, origW + delta));
+      const newSize = Math.max(30, Math.min(800, origW + delta));
       db.profile.logoSize = newSize;
       
       const img = el.querySelector('img');
@@ -1111,6 +1119,7 @@ function render() {
 
       item.append(txt, right);
       item.onclick = () => {
+        if (st.submitting) return;
         st.slot = null;
         st.sel = active ? st.sel.filter(x => x !== s.id) : [...st.sel, s.id];
         render();
@@ -1136,6 +1145,7 @@ function render() {
       cal.appendChild(dLabel);
 
       cal.appendChild(createDateSelectorRow(newDate => {
+        if (st.submitting) return;
         st.date = newDate;
         st.slot = null;
         render();
@@ -1162,7 +1172,7 @@ function render() {
           b.type = 'button';
           b.className = 'slot' + (st.slot === m ? ' active' : '');
           b.textContent = toTime(m);
-          b.onclick = () => { st.slot = m; render(); };
+          b.onclick = () => { if (st.submitting) return; st.slot = m; render(); };
           grid.appendChild(b);
         });
         cal.appendChild(grid);
@@ -1185,42 +1195,56 @@ function render() {
         const nInp = document.createElement('input');
         nInp.placeholder = 'Ваше имя';
         nInp.required = true;
+        nInp.disabled = st.submitting;
 
         const pInp = document.createElement('input');
         pInp.type = 'tel';
         pInp.placeholder = 'Телефон без +7';
+        pInp.disabled = st.submitting;
         
         setupPhoneInput(pInp, (formatted) => {
         });
 
         const sub = document.createElement('button');
         sub.className = 'btn'; sub.type = 'submit';
-        sub.textContent = `Подтвердить запись (${totPrice} ₽)`;
+        sub.disabled = st.submitting;
+        sub.textContent = st.submitting ? 'Отправка...' : `Подтвердить запись (${totPrice} ₽)`;
+        
         form.append(info, nInp, pInp, sub);
         form.onsubmit = e => {
           e.preventDefault();
+          if (st.submitting) return;
+          
           const digitsCount = pInp.value.replace(/\D/g, '').length;
           if (digitsCount < 11) {
             alert('Пожалуйста, введите номер телефона полностью');
             return;
           }
-          const newBooking = {
-            id: Date.now(),
-            date: st.date,
-            start: st.slot,
-            end: st.slot + totDur,
-            name: nInp.value,
-            phone: pInp.value,
-            items: chosen.map(x => x.title).join(', '),
-            price: totPrice
-          };
-          db.bookings.push(newBooking);
-          st.lastBooking = newBooking;
-          save();
-          st.sel = [];
-          st.slot = null;
-          st.ok = true;
-          render();
+
+          st.submitting = true;
+          sub.disabled = true;
+          sub.textContent = 'Отправка...';
+          
+          setTimeout(() => {
+            const newBooking = {
+              id: Date.now(),
+              date: st.date,
+              start: st.slot,
+              end: st.slot + totDur,
+              name: nInp.value,
+              phone: pInp.value,
+              items: chosen.map(x => x.title).join(', '),
+              price: totPrice
+            };
+            db.bookings.push(newBooking);
+            st.lastBooking = newBooking;
+            save();
+            st.sel = [];
+            st.slot = null;
+            st.ok = true;
+            st.submitting = false;
+            render();
+          }, 400);
         };
         cal.appendChild(form);
       }
@@ -1528,14 +1552,12 @@ function render() {
           right.style.flexShrink = '0';
           const priceB = document.createElement('b');
           priceB.textContent = b.price + ' ₽';
+          
           const del = document.createElement('button');
           del.className = 'del-btn';
           del.textContent = 'Отменить';
-          del.onclick = () => {
-            db.bookings = db.bookings.filter(x => x.id !== b.id);
-            save();
-            render();
-          };
+          del.onclick = () => deleteBooking(b.id);
+
           right.append(priceB, document.createElement('br'), del);
 
           row.append(left, right);
@@ -1572,12 +1594,13 @@ function render() {
 
       const addPortLabel = document.createElement('label');
       addPortLabel.className = 'btn-outline';
+      addPortLabel.style.position = 'relative';
       addPortLabel.textContent = '+ Выбрать фото из галереи (можно несколько)';
       const addPortInp = document.createElement('input');
       addPortInp.type = 'file';
       addPortInp.accept = 'image/*';
       addPortInp.multiple = true;
-      addPortInp.style.display = 'none';
+      addPortInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
       addPortInp.onchange = e => {
         handleMultipleImages(e.target.files, 700, newUrls => {
           db.portfolio.push(...newUrls);
@@ -1602,13 +1625,15 @@ function render() {
       const logoLabel = document.createElement('label');
       logoLabel.className = 'btn-outline';
       logoLabel.style.flex = '1';
+      logoLabel.style.position = 'relative';
       logoLabel.textContent = db.profile.logo ? '🔄 Заменить логотип' : '+ Добавить логотип';
       const logoInp = document.createElement('input');
       logoInp.type = 'file';
       logoInp.accept = 'image/*';
-      logoInp.style.display = 'none';
+      logoInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
       logoInp.onchange = e => {
-        handleImageUpload(e.target.files[0], 300, dataUrl => {
+        // Увеличено до 800 для сохранения качества
+        handleImageUpload(e.target.files[0], 800, dataUrl => {
           db.profile.logo = dataUrl;
           save();
           render();
@@ -1708,11 +1733,14 @@ function render() {
       if (db.profile.bgMode === 'custom') {
         const fileLabel = document.createElement('label');
         fileLabel.className = 'btn-outline';
+        fileLabel.style.position = 'relative';
         fileLabel.textContent = db.profile.customBgImg ? '🔄 Заменить фоновое фото' : '📷 Загрузить фото фона';
+        
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
         fileInp.accept = 'image/*';
-        fileInp.style.display = 'none';
+        // Скрываем корректно, чтобы клик срабатывал на всех устройствах
+        fileInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
         fileInp.onchange = e => {
           handleImageUpload(e.target.files[0], 900, dataUrl => {
             db.profile.customBgImg = dataUrl;
@@ -1814,11 +1842,12 @@ function render() {
       const importLabel = document.createElement('label');
       importLabel.className = 'btn-outline';
       importLabel.textContent = '📤 Загрузить из файла';
+      importLabel.style.position = 'relative';
       importLabel.style.cursor = 'pointer';
       const importInp = document.createElement('input');
       importInp.type = 'file';
       importInp.accept = 'application/json,.json';
-      importInp.style.display = 'none';
+      importInp.style.cssText = 'position:absolute; width:1px; height:1px; opacity:0;';
       importInp.onchange = e => {
         const file = e.target.files[0];
         if (!file) return;
