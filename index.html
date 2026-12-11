@@ -362,10 +362,10 @@ const DEFAULT_DB = {
     logoShape: '50%',
     logoPos: 'center',
     topHeight: 170,
-    name: '', // Пустое по умолчанию
-    bio: '',  // Пустое по умолчанию
-    pin: '',  // Пустой по умолчанию
-    bgMode: '', // Пустой по умолчанию
+    name: '',
+    bio: '',
+    pin: '',
+    bgMode: '',
     customColor: '#fce7f3',
     customBgImg: '',
     font: '',
@@ -395,10 +395,16 @@ const DEFAULT_DB = {
   ]
 };
 
-// Для демонстрации, если хотите оставить старые данные, закомментируйте строку ниже
-// В текущей версии мы не берем старый localStorage, чтобы увидеть чистый первый запуск
 let db = JSON.parse(localStorage.getItem('salon_mvp_v8_clean')) || JSON.parse(JSON.stringify(DEFAULT_DB));
-const save = () => localStorage.setItem('salon_mvp_v8_clean', JSON.stringify(db));
+
+// ИСПРАВЛЕНИЕ: Оборачиваем сохранение в try/catch, чтобы избежать зависания при переполнении памяти
+const save = () => {
+  try {
+    localStorage.setItem('salon_mvp_v8_clean', JSON.stringify(db));
+  } catch (e) {
+    console.error('Ошибка сохранения (возможно, переполнение кэша):', e);
+  }
+};
 
 function migrateDb() {
   if (!Array.isArray(db.portfolio)) db.portfolio = [];
@@ -431,7 +437,8 @@ let st = {
   pinErr: false,
   editingService: null,
   lastBooking: null,
-  submitting: false
+  submitting: false,
+  editingLogo: false // Новое состояние для окна настройки лого
 };
 
 function computeColorsFromHex(hex) {
@@ -459,7 +466,6 @@ function applyTheme() {
   document.body.className = p.font || '';
 
   if (!p.bgMode) {
-    // Дефолтное состояние, пока не выбран фон
     root.setProperty('--bg-color', '#fff1f2');
     root.setProperty('--bg-image', 'none');
     root.setProperty('--bg-size', 'auto');
@@ -933,7 +939,6 @@ function buildHeroContent(app, isPreview) {
     top.appendChild(bioWrap);
   }
 
-  // Если всё пусто, показываем подсказку (только не в режиме предпросмотра)
   if (!hasLogo && !hasName && !hasBio) {
     top.style.minHeight = '80px';
     if (!isPreview) {
@@ -991,6 +996,7 @@ function buildHeroContent(app, isPreview) {
         a.className = 'contact-pill';
         a.href = href;
         a.textContent = icon + ' ' + label;
+        // Для внешних ссылок на карты оставляем target, для приложений убираем
         if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
         contactsRow.appendChild(a);
       };
@@ -998,15 +1004,25 @@ function buildHeroContent(app, isPreview) {
       if (c.phone) mkLink('📞', 'Позвонить', `tel:${c.phone.replace(/\D/g,'')}`, false);
       
       if (c.telegram) {
-        let tgVal = c.telegram.trim();
-        let tgLink = tgVal.startsWith('@') ? tgVal.slice(1) : tgVal;
-        if (/^[+\d\s()-]+$/.test(tgVal)) {
-          tgLink = '+' + tgVal.replace(/\D/g, '');
-        }
-        mkLink('✈️', 'Telegram', `https://t.me/${tgLink}`, true);
+        let tgVal = c.telegram.trim().replace(/^@/, '');
+        let tgLink = /^[+\d\s()-]+$/.test(tgVal) ? '+' + tgVal.replace(/\D/g, '') : tgVal;
+        // Убран target="_blank" для корректного открытия приложения на телефоне
+        const a = document.createElement('a');
+        a.className = 'contact-pill';
+        a.href = `https://t.me/${tgLink}`;
+        a.textContent = '✈️ Telegram';
+        contactsRow.appendChild(a);
       }
       
-      if (c.whatsapp) mkLink('💬', 'WhatsApp', `https://wa.me/${c.whatsapp.replace(/\D/g,'')}`, true);
+      if (c.whatsapp) {
+        const waNum = c.whatsapp.replace(/\D/g, '');
+        const a = document.createElement('a');
+        a.className = 'contact-pill';
+        a.href = `https://wa.me/${waNum}`;
+        a.textContent = '💬 WhatsApp';
+        contactsRow.appendChild(a);
+      }
+      
       if (c.address) mkLink('📍', 'Адрес', `https://maps.google.com/?q=${encodeURIComponent(c.address)}`, true);
 
       bot.appendChild(contactsRow);
@@ -1037,6 +1053,89 @@ function render() {
   app.innerHTML = '';
 
   if (st.modalIdx !== null) renderModal(app);
+
+  // ОКНО НАСТРОЙКИ ЛОГОТИПА
+  if (st.editingLogo && db.profile.logo) {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.style.background = 'rgba(0,0,0,0.6)';
+    modal.style.zIndex = '60';
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.width = '100%';
+    card.style.maxWidth = '400px';
+    card.style.background = '#fff';
+    card.style.color = '#1c1917';
+    card.style.position = 'relative';
+
+    const title = document.createElement('b');
+    title.textContent = 'Настройка логотипа';
+
+    const previewWrap = document.createElement('div');
+    previewWrap.style.cssText = 'display:flex; justify-content:center; align-items:center; padding:20px; background:rgba(0,0,0,0.05); border-radius:12px; overflow:hidden; min-height:160px;';
+    const prevImg = document.createElement('img');
+    prevImg.src = db.profile.logo;
+    prevImg.style.width = '120px';
+    prevImg.style.height = '120px';
+
+    const updatePreview = () => {
+        if (db.profile.logoShape === '50%') {
+            prevImg.style.borderRadius = '50%';
+            prevImg.style.objectFit = 'cover';
+            prevImg.style.objectPosition = db.profile.logoPos;
+            prevImg.style.height = '120px';
+        } else if (db.profile.logoShape === '12px') {
+            prevImg.style.borderRadius = '12px';
+            prevImg.style.objectFit = 'cover';
+            prevImg.style.objectPosition = db.profile.logoPos;
+            prevImg.style.height = '120px';
+        } else {
+            prevImg.style.borderRadius = '0';
+            prevImg.style.objectFit = 'contain';
+            prevImg.style.height = 'auto';
+            prevImg.style.maxHeight = '120px';
+        }
+    };
+    updatePreview();
+    previewWrap.appendChild(prevImg);
+
+    const shapeRow = document.createElement('div');
+    shapeRow.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:15px;';
+    shapeRow.innerHTML = '<b>Форма:</b>';
+    const shapeSel = document.createElement('select');
+    [['50%', 'Круг'], ['12px', 'Скруглённый квадрат'], ['0', 'Оригинал (без обрезки)']].forEach(([v, t]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t; shapeSel.appendChild(o);
+    });
+    shapeSel.value = db.profile.logoShape;
+    shapeSel.onchange = e => { db.profile.logoShape = e.target.value; updatePreview(); };
+    shapeRow.appendChild(shapeSel);
+
+    const posRow = document.createElement('div');
+    posRow.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px;';
+    posRow.innerHTML = '<b>Фокус (если обрезается):</b>';
+    const posSel = document.createElement('select');
+    [['center', 'По центру'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['left', 'Слева'], ['right', 'Справа']].forEach(([v, t]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t; posSel.appendChild(o);
+    });
+    posSel.value = db.profile.logoPos;
+    posSel.onchange = e => { db.profile.logoPos = e.target.value; updatePreview(); };
+    posRow.appendChild(posSel);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'btn';
+    saveBtn.textContent = 'Готово';
+    saveBtn.style.marginTop = '15px';
+    saveBtn.onclick = () => {
+        st.editingLogo = false;
+        save();
+        render();
+    };
+
+    card.append(title, previewWrap, shapeRow, posRow, saveBtn);
+    modal.appendChild(card);
+    app.appendChild(modal);
+  }
 
   if (st.screen === 'home') {
     buildHeroContent(app, false);
@@ -1294,7 +1393,6 @@ function render() {
     box.className = 'card';
 
     if (!db.profile.pin) {
-      // Режим первого входа
       box.innerHTML = '<b>Вход в кабинет</b><span style="font-size:13px;opacity:0.7">ПИН-код ещё не задан. Нажмите «Войти», чтобы настроить кабинет и установить код.</span>';
       const sub = document.createElement('button');
       sub.className = 'btn';
@@ -1303,7 +1401,6 @@ function render() {
       sub.onclick = () => { go('master'); };
       box.appendChild(sub);
     } else {
-      // Обычный вход с ПИН-кодом
       box.innerHTML = '<b>Введите ПИН-код мастера</b>';
       const pinInp = document.createElement('input');
       pinInp.type = 'password'; pinInp.inputMode = 'numeric'; pinInp.placeholder = '••••'; pinInp.required = true;
@@ -1569,8 +1666,6 @@ function render() {
 
           const waBtn = document.createElement('a');
           waBtn.href = `https://wa.me/${phoneClean}`;
-          waBtn.target = '_blank';
-          waBtn.rel = 'noopener noreferrer';
           waBtn.className = 'contact-pill';
           waBtn.style.fontSize = '11px';
           waBtn.style.padding = '5px 9px';
@@ -1579,8 +1674,6 @@ function render() {
 
           const tgBtn = document.createElement('a');
           tgBtn.href = `https://t.me/+${phoneClean}`;
-          tgBtn.target = '_blank';
-          tgBtn.rel = 'noopener noreferrer';
           tgBtn.className = 'contact-pill';
           tgBtn.style.fontSize = '11px';
           tgBtn.style.padding = '5px 9px';
@@ -1677,6 +1770,7 @@ function render() {
         handleImageUpload(e.target.files[0], 800, dataUrl => {
           db.profile.logo = dataUrl;
           save();
+          st.editingLogo = true; // Открываем окно настройки
           render();
         });
       };
@@ -1694,36 +1788,13 @@ function render() {
       }
       des.appendChild(logoRow);
 
+      // Кнопка настройки, если лого уже есть
       if (db.profile.logo) {
-        const logoOpts = document.createElement('div');
-        logoOpts.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,0.03);border-radius:12px;';
-
-        const shapeRow = document.createElement('div');
-        shapeRow.style.cssText = 'display:flex;align-items:center;gap:8px';
-        shapeRow.innerHTML = '<span style="font-size:12px">Форма:</span>';
-        const shapeSel = document.createElement('select');
-        shapeSel.style.flex = '1'; shapeSel.style.padding = '6px';
-        [['50%', 'Круг'], ['12px', 'Скруглённый квадрат'], ['0', 'Оригинал (без обрезки)']].forEach(([v, t]) => {
-          const o = document.createElement('option'); o.value = v; o.textContent = t; shapeSel.appendChild(o);
-        });
-        shapeSel.value = db.profile.logoShape;
-        shapeSel.onchange = e => { db.profile.logoShape = e.target.value; save(); render(); };
-        shapeRow.appendChild(shapeSel);
-
-        const posRow = document.createElement('div');
-        posRow.style.cssText = 'display:flex;align-items:center;gap:8px';
-        posRow.innerHTML = '<span style="font-size:12px">Фокус:</span>';
-        const posSel = document.createElement('select');
-        posSel.style.flex = '1'; posSel.style.padding = '6px';
-        [['center', 'По центру'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['left', 'Слева'], ['right', 'Справа']].forEach(([v, t]) => {
-          const o = document.createElement('option'); o.value = v; o.textContent = t; posSel.appendChild(o);
-        });
-        posSel.value = db.profile.logoPos;
-        posSel.onchange = e => { db.profile.logoPos = e.target.value; save(); render(); };
-        posRow.appendChild(posSel);
-
-        logoOpts.append(shapeRow, posRow);
-        des.appendChild(logoOpts);
+        const editLogoBtn = document.createElement('button');
+        editLogoBtn.className = 'btn-outline';
+        editLogoBtn.textContent = '⚙️ Настроить форму логотипа';
+        editLogoBtn.onclick = () => { st.editingLogo = true; render(); };
+        des.appendChild(editLogoBtn);
       }
 
       const nInp = document.createElement('input');
@@ -1738,7 +1809,6 @@ function render() {
       bInp.oninput = e => { db.profile.bio = e.target.value; save(); };
 
       const bgSel = document.createElement('select');
-      // Плейсхолдер для селекта
       const defaultOpt = document.createElement('option');
       defaultOpt.value = '';
       defaultOpt.textContent = 'Фон';
