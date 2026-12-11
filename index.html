@@ -278,7 +278,6 @@
   }
   .modal-close:active { background: rgba(255,255,255,0.3); }
   
-  /* ИСПРАВЛЕНИЕ: Скругление фото */
   .modal-img-wrap { position: relative; width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: center; border-radius: 24px; overflow: hidden; }
   .modal-img-wrap img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 24px; user-select: none; -webkit-user-drag: none; }
   
@@ -328,6 +327,26 @@ const formatDateRu = (dateStr) => {
   const [y, m, d] = dateStr.split('-');
   return `${d}.${m}.${y}`;
 };
+
+// ХЕЛПЕРЫ ДЛЯ ССЫЛОК
+function normalizePhoneNumber(val) {
+  let digits = String(val || '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('8')) digits = '7' + digits.slice(1);
+  if (digits.length === 10) digits = '7' + digits;
+  return digits;
+}
+
+function getTelegramLink(val) {
+  const clean = String(val || '').trim().replace(/^@/, '');
+  if (/^[+\d\s()-]+$/.test(clean)) {
+    return `https://t.me/+${normalizePhoneNumber(clean)}`;
+  }
+  return `https://t.me/${clean}`;
+}
+
+function getWhatsAppLink(val) {
+  return `https://wa.me/${normalizePhoneNumber(val)}`;
+}
 
 const PATTERNS = {
   none: { label: 'Сплошной цвет', bg: '#fff1f2', img: 'none', size: 'auto', accent: '#e11d48', activeBg: '#881337' },
@@ -517,7 +536,7 @@ function formatPhoneMask(rawValue) {
   return res;
 }
 
-// ИСПРАВЛЕНИЕ: Упрощенная и безопасная маска без setSelectionRange, чтобы не сбивать клавиатуру
+// ИСПРАВЛЕНИЕ: Максимально безопасная маска, не мешающая клавиатуре
 function setupPhoneInput(input, onInputCallback) {
   input.oninput = e => {
     const raw = e.target.value;
@@ -997,23 +1016,11 @@ function buildHeroContent(app, isPreview) {
       if (c.phone) mkLink('📞', 'Позвонить', `tel:${c.phone.replace(/\D/g,'')}`, false);
       
       if (c.telegram) {
-        let tgVal = c.telegram.trim().replace(/^@/, '');
-        let tgLink = /^[+\d\s()-]+$/.test(tgVal) ? '+' + tgVal.replace(/\D/g, '') : tgVal;
-        // Убран target="_blank", чтобы на телефоне открывалось приложение
-        const a = document.createElement('a');
-        a.className = 'contact-pill';
-        a.href = `https://t.me/${tgLink}`;
-        a.textContent = '✈️ Telegram';
-        contactsRow.appendChild(a);
+        mkLink('✈️', 'Telegram', getTelegramLink(c.telegram), true);
       }
       
       if (c.whatsapp) {
-        const waNum = c.whatsapp.replace(/\D/g, '').replace(/^8/, '7');
-        const a = document.createElement('a');
-        a.className = 'contact-pill';
-        a.href = `https://wa.me/${waNum}`;
-        a.textContent = '💬 WhatsApp';
-        contactsRow.appendChild(a);
+        mkLink('💬', 'WhatsApp', getWhatsAppLink(c.whatsapp), true);
       }
       
       if (c.address) mkLink('📍', 'Адрес', `https://maps.google.com/?q=${encodeURIComponent(c.address)}`, true);
@@ -1047,6 +1054,7 @@ function render() {
 
   if (st.modalIdx !== null) renderModal(app);
 
+  // ОКНО НАСТРОЙКИ ЛОГОТИПА
   if (st.editingLogo && db.profile.logo) {
     const modal = document.createElement('div');
     modal.className = 'modal';
@@ -1308,13 +1316,12 @@ function render() {
         info.innerHTML = `Запись на <b>${formatDateRu(st.date)}</b> с <b>${toTime(st.slot)}</b> до <b>${toTime(st.slot + totDur)}</b>`;
 
         const nInp = document.createElement('input');
-        nInp.type = 'text'; // ИСПРАВЛЕНИЕ: text вместо tel
+        nInp.type = 'text';
         nInp.placeholder = 'Ваше имя';
         nInp.required = true;
 
         const pInp = document.createElement('input');
-        pInp.type = 'text'; // ИСПРАВЛЕНИЕ: text вместо tel
-        pInp.inputMode = 'tel'; // ИСПРАВЛЕНИЕ: показываем цифровую клавиатуру
+        pInp.type = 'tel';
         pInp.placeholder = 'Телефон без +7';
         
         setupPhoneInput(pInp, (formatted) => {
@@ -1657,7 +1664,9 @@ function render() {
           contactBtns.appendChild(callBtn);
 
           const waBtn = document.createElement('a');
-          waBtn.href = `https://wa.me/${phoneClean}`;
+          waBtn.href = getWhatsAppLink(phoneClean);
+          waBtn.target = '_blank';
+          waBtn.rel = 'noopener noreferrer';
           waBtn.className = 'contact-pill';
           waBtn.style.fontSize = '11px';
           waBtn.style.padding = '5px 9px';
@@ -1665,7 +1674,9 @@ function render() {
           contactBtns.appendChild(waBtn);
 
           const tgBtn = document.createElement('a');
-          tgBtn.href = `https://t.me/+${phoneClean}`;
+          tgBtn.href = getTelegramLink(phoneClean);
+          tgBtn.target = '_blank';
+          tgBtn.rel = 'noopener noreferrer';
           tgBtn.className = 'contact-pill';
           tgBtn.style.fontSize = '11px';
           tgBtn.style.padding = '5px 9px';
@@ -1901,18 +1912,18 @@ function render() {
       if (!db.profile.contacts) db.profile.contacts = { phone: '', telegram: '', whatsapp: '', address: '' };
 
       const ctPhone = document.createElement('input');
-      ctPhone.type = 'text'; ctPhone.inputMode = 'tel';
+      ctPhone.type = 'tel';
       ctPhone.placeholder = 'Телефон без +7';
       ctPhone.value = db.profile.contacts.phone || '';
       setupPhoneInput(ctPhone, val => { db.profile.contacts.phone = val; save(); });
 
       const ctTg = document.createElement('input');
-      ctTg.placeholder = 'Telegram (username без @)';
+      ctTg.placeholder = 'Telegram (username или телефон)';
       ctTg.value = db.profile.contacts.telegram || '';
       ctTg.oninput = e => { db.profile.contacts.telegram = e.target.value; save(); };
 
       const ctWa = document.createElement('input');
-      ctWa.type = 'text'; ctWa.inputMode = 'tel';
+      ctWa.type = 'tel';
       ctWa.placeholder = 'WhatsApp без +7';
       ctWa.value = db.profile.contacts.whatsapp || '';
       setupPhoneInput(ctWa, val => { db.profile.contacts.whatsapp = val; save(); });
