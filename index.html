@@ -31,11 +31,10 @@
     transition: background-color 0.25s, color 0.25s;
   }
 
-  .hero-screen { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+  .hero-screen { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
   
   .hero-top {
     position: relative;
-    min-height: 170px;
     width: 100%;
     background: rgba(255,255,255,0.85);
     backdrop-filter: blur(8px);
@@ -48,6 +47,7 @@
     justify-content: center;
     gap: 8px;
     overflow: hidden;
+    flex-shrink: 0;
   }
   .hero-top.left-mode { align-items: flex-start; text-align: left; }
   .hero-top.center-mode { align-items: center; text-align: center; }
@@ -88,17 +88,14 @@
   }
 
   .studio-logo {
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    object-fit: cover;
     display: block;
     border: 2px solid rgba(255,255,255,0.9);
     box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    object-fit: cover;
   }
 
-  .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-  .hero-bot { padding-bottom: 6px; display: flex; flex-direction: column; gap: 8px; }
+  .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 10px; }
+  .hero-bot { margin-top: auto; margin-bottom: 12vh; display: flex; flex-direction: column; gap: 8px; }
 
   .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
   .nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; color: #1c1917; gap: 8px; }
@@ -175,13 +172,19 @@
   .slot { padding: 12px 6px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-weight: 600; cursor: pointer; font-size: 15px; }
   .slot.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
-  input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; }
+  input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; color-scheme: light; }
   input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
+  input[type="time"] { display: block; text-align: center; padding: 10px 4px; }
   input[type="color"] { padding: 2px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0; }
   input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
   input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+  input[type="range"] { padding: 0; }
 
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
+  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .time-row > div { display: flex; flex-direction: column; gap: 4px; }
+  .time-row label { font-size: 12px; opacity: 0.75; }
+
   .del-btn { color: #ef4444; background: none; border: none; cursor: pointer; font-size: 13px; padding: 4px; font-weight: 600; }
   .secret-trigger { text-align: center; font-size: 12px; opacity: 0.55; padding-top: 12px; cursor: pointer; user-select: none; }
   .date-nav-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: #fff; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #1c1917; }
@@ -205,6 +208,26 @@
   .contacts-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; }
+  .modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-close:active { background: rgba(255,255,255,0.3); }
+  
   .modal-img-wrap { position: relative; width: 100%; max-width: 500px; display: flex; align-items: center; justify-content: center; }
   .modal-img-wrap img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 16px; user-select: none; -webkit-user-drag: none; }
   .modal-arrow {
@@ -280,6 +303,10 @@ const PATTERNS = {
 const DEFAULT_DB = {
   profile: {
     logo: '',
+    logoSize: 68,
+    logoShape: '50%',
+    logoPos: 'center',
+    topHeight: 170,
     name: 'Юлия | Студия маникюра',
     bio: 'Бережное наращивание и стойкое покрытие до 4 недель. Стерильность 100%.',
     pin: '1234',
@@ -322,6 +349,11 @@ function migrateDb() {
   if (!Array.isArray(db.profile.daysOff)) db.profile.daysOff = [];
   if (!Array.isArray(db.profile.blocks)) db.profile.blocks = [];
   if (!db.profile.contacts) db.profile.contacts = { phone: '', telegram: '', whatsapp: '', address: '' };
+  if (!db.profile.logoSize) db.profile.logoSize = 68;
+  if (!db.profile.logoShape) db.profile.logoShape = '50%';
+  if (!db.profile.logoPos) db.profile.logoPos = 'center';
+  if (!db.profile.topHeight) db.profile.topHeight = 170;
+  
   if (!db.profile.hoursMigrated) {
     if (Number(db.profile.start) <= 24) db.profile.start = Number(db.profile.start) * 60;
     if (Number(db.profile.end) <= 24) db.profile.end = Number(db.profile.end) * 60;
@@ -417,6 +449,26 @@ function formatPhoneMask(rawValue) {
   return res;
 }
 
+function applyPhoneMask(input) {
+  input.onfocus = () => {
+    if (input.value === '+7 (   )' || input.value === '') {
+      input.value = '+7 (   )';
+      setTimeout(() => input.setSelectionRange(4, 4), 10);
+    }
+  };
+  input.oninput = e => {
+    const formatted = formatPhoneMask(e.target.value);
+    input.value = formatted;
+    const lastDigitPos = formatted.search(/\d(?!.*\d)/);
+    if (lastDigitPos !== -1) {
+      const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
+      input.setSelectionRange(nextPos, nextPos);
+    } else {
+      input.setSelectionRange(4, 4);
+    }
+  };
+}
+
 function getSlots(date, dur) {
   if (!dur) return [];
   if ((db.profile.daysOff || []).includes(date)) return [];
@@ -453,7 +505,7 @@ function handleImageUpload(file, maxWidth, callback) {
       canvas.height = img.height * scale;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.8));
+      callback(canvas.toDataURL('image/png')); // PNG лучше сохраняет прозрачность для логотипов
     };
     img.src = e.target.result;
   };
@@ -584,6 +636,12 @@ function renderModal(app) {
   const modal = document.createElement('div');
   modal.className = 'modal';
 
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'modal-close';
+  closeBtn.innerHTML = '✕';
+  closeBtn.onclick = (e) => { e.stopPropagation(); st.modalIdx = null; render(); };
+  modal.appendChild(closeBtn);
+
   const imgWrap = document.createElement('div');
   imgWrap.className = 'modal-img-wrap';
 
@@ -617,8 +675,8 @@ function renderModal(app) {
   const hint = document.createElement('div');
   hint.style.cssText = 'color:rgba(255,255,255,0.55);font-size:12px;margin-top:6px;text-align:center;padding:0 20px';
   hint.textContent = photos.length > 1
-    ? 'Свайп влево/вправо — перелистывание. Нажмите вне фото, чтобы закрыть.'
-    : 'Нажмите в любом месте, чтобы закрыть';
+    ? 'Свайп влево/вправо — перелистывание.'
+    : '';
 
   modal.append(imgWrap, counter, hint);
   app.appendChild(modal);
@@ -667,6 +725,7 @@ function buildHeroContent(app, isPreview) {
 
   const top = document.createElement('div');
   top.className = 'hero-top ' + (p.align === 'left' ? 'left-mode' : 'center-mode');
+  top.style.minHeight = (p.topHeight || 170) + 'px';
 
   const hasLogo = Boolean(p.logo);
   const hasName = Boolean(p.name && p.name.trim());
@@ -678,6 +737,15 @@ function buildHeroContent(app, isPreview) {
     const img = document.createElement('img');
     img.src = p.logo;
     img.className = 'studio-logo';
+    
+    // Настройки размера, формы и позиции
+    const sz = p.logoSize || 68;
+    img.style.width = sz + 'px';
+    img.style.height = sz + 'px';
+    img.style.borderRadius = p.logoShape || '50%';
+    img.style.objectFit = p.logoShape === '0' ? 'contain' : 'cover';
+    img.style.objectPosition = p.logoPos || 'center';
+
     logoWrap.appendChild(img);
     if (isPreview) makeDraggable(logoWrap, 'logo', top);
     else {
@@ -754,7 +822,6 @@ function buildHeroContent(app, isPreview) {
   const bot = document.createElement('div');
   bot.className = 'hero-bot';
 
-  // Контакты мастера (только для клиента, не в предпросмотре)
   if (!isPreview) {
     const c = p.contacts || {};
     const hasAny = c.phone || c.telegram || c.whatsapp || c.address;
@@ -1019,20 +1086,7 @@ function render() {
         const pInp = document.createElement('input');
         pInp.type = 'tel';
         pInp.value = '+7 (   )';
-        pInp.onfocus = () => {
-          if (pInp.value === '+7 (   )') setTimeout(() => pInp.setSelectionRange(4, 4), 10);
-        };
-        pInp.oninput = e => {
-          const formatted = formatPhoneMask(e.target.value);
-          pInp.value = formatted;
-          const lastDigitPos = formatted.search(/\d(?!.*\d)/);
-          if (lastDigitPos !== -1) {
-            const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
-            pInp.setSelectionRange(nextPos, nextPos);
-          } else {
-            pInp.setSelectionRange(4, 4);
-          }
-        };
+        applyPhoneMask(pInp);
 
         const sub = document.createElement('button');
         sub.className = 'btn'; sub.type = 'submit';
@@ -1135,7 +1189,6 @@ function render() {
     wrap.appendChild(tabs);
 
     if (st.tab === 'cal') {
-      // ===== ГРАФИК РАБОТЫ =====
       const hoursCard = document.createElement('div');
       hoursCard.className = 'card';
       const hoursTitle = document.createElement('b');
@@ -1145,13 +1198,11 @@ function render() {
       hoursHint.textContent = 'Время, в которое клиенты могут записаться';
       hoursCard.append(hoursTitle, hoursHint);
 
-      const hoursRow = document.createElement('div');
-      hoursRow.className = 'row';
+      const hoursGrid = document.createElement('div');
+      hoursGrid.className = 'time-row';
 
       const startWrap = document.createElement('div');
-      startWrap.style.flex = '1';
-      const startLbl = document.createElement('div');
-      startLbl.style.cssText = 'font-size:13px;opacity:0.75;margin-bottom:4px';
+      const startLbl = document.createElement('label');
       startLbl.textContent = 'Начало дня';
       const startInp = document.createElement('input');
       startInp.type = 'time';
@@ -1164,9 +1215,7 @@ function render() {
       startWrap.append(startLbl, startInp);
 
       const endWrap = document.createElement('div');
-      endWrap.style.flex = '1';
-      const endLbl = document.createElement('div');
-      endLbl.style.cssText = 'font-size:13px;opacity:0.75;margin-bottom:4px';
+      const endLbl = document.createElement('label');
       endLbl.textContent = 'Конец дня';
       const endInp = document.createElement('input');
       endInp.type = 'time';
@@ -1178,11 +1227,10 @@ function render() {
       };
       endWrap.append(endLbl, endInp);
 
-      hoursRow.append(startWrap, endWrap);
-      hoursCard.appendChild(hoursRow);
+      hoursGrid.append(startWrap, endWrap);
+      hoursCard.appendChild(hoursGrid);
       wrap.appendChild(hoursCard);
 
-      // ===== УПРАВЛЕНИЕ ДНЁМ =====
       const box = document.createElement('div');
       box.className = 'card';
 
@@ -1267,24 +1315,22 @@ function render() {
         const bLabelInp = document.createElement('input');
         bLabelInp.placeholder = 'Название (например, Обед)';
 
-        const bTimeRow = document.createElement('div');
-        bTimeRow.className = 'row';
+        const bTimeGrid = document.createElement('div');
+        bTimeGrid.className = 'time-row';
         const bStartInp = document.createElement('input');
         bStartInp.type = 'time';
         bStartInp.value = '14:00';
-        bStartInp.style.flex = '1';
         const bEndInp = document.createElement('input');
         bEndInp.type = 'time';
         bEndInp.value = '15:00';
-        bEndInp.style.flex = '1';
-        bTimeRow.append(bStartInp, bEndInp);
+        bTimeGrid.append(bStartInp, bEndInp);
 
         const bAddBtn = document.createElement('button');
         bAddBtn.className = 'btn-sm';
         bAddBtn.type = 'submit';
         bAddBtn.textContent = '+ Заблокировать';
 
-        addBlockForm.append(formHint, bLabelInp, bTimeRow, bAddBtn);
+        addBlockForm.append(formHint, bLabelInp, bTimeGrid, bAddBtn);
         addBlockForm.onsubmit = e => {
           e.preventDefault();
           const s = timeToMin(bStartInp.value);
@@ -1395,7 +1441,6 @@ function render() {
 
       wrap.appendChild(box);
     } else {
-      // ===== ПРИМЕРЫ РАБОТ =====
       const portCard = document.createElement('div');
       portCard.className = 'card';
       const pTitle = document.createElement('b');
@@ -1443,7 +1488,6 @@ function render() {
       portCard.appendChild(addPortLabel);
       wrap.appendChild(portCard);
 
-      // ===== ОФОРМЛЕНИЕ =====
       const des = document.createElement('div');
       des.className = 'card';
       const dTitle = document.createElement('b');
@@ -1478,6 +1522,59 @@ function render() {
         delLogo.onclick = () => { db.profile.logo = ''; save(); render(); };
         logoRow.appendChild(delLogo);
       }
+      des.appendChild(logoRow);
+
+      if (db.profile.logo) {
+        const logoOpts = document.createElement('div');
+        logoOpts.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,0.03);border-radius:12px;';
+
+        const szRow = document.createElement('div');
+        szRow.style.cssText = 'display:flex;align-items:center;gap:8px';
+        szRow.innerHTML = '<span style="font-size:12px">Размер:</span>';
+        const szInp = document.createElement('input');
+        szInp.type = 'range';
+        szInp.min = '40'; szInp.max = '200'; szInp.value = db.profile.logoSize;
+        szInp.style.flex = '1';
+        szInp.oninput = e => { db.profile.logoSize = Number(e.target.value); save(); applyTheme(); render(); };
+        szRow.appendChild(szInp);
+
+        const shapeRow = document.createElement('div');
+        shapeRow.style.cssText = 'display:flex;align-items:center;gap:8px';
+        shapeRow.innerHTML = '<span style="font-size:12px">Форма:</span>';
+        const shapeSel = document.createElement('select');
+        shapeSel.style.flex = '1'; shapeSel.style.padding = '6px';
+        [['50%', 'Круг'], ['12px', 'Скруглённый квадрат'], ['0', 'Оригинал (без обрезки)']].forEach(([v, t]) => {
+          const o = document.createElement('option'); o.value = v; o.textContent = t; shapeSel.appendChild(o);
+        });
+        shapeSel.value = db.profile.logoShape;
+        shapeSel.onchange = e => { db.profile.logoShape = e.target.value; save(); render(); };
+        shapeRow.appendChild(shapeSel);
+
+        const posRow = document.createElement('div');
+        posRow.style.cssText = 'display:flex;align-items:center;gap:8px';
+        posRow.innerHTML = '<span style="font-size:12px">Фокус:</span>';
+        const posSel = document.createElement('select');
+        posSel.style.flex = '1'; posSel.style.padding = '6px';
+        [['center', 'По центру'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['left', 'Слева'], ['right', 'Справа']].forEach(([v, t]) => {
+          const o = document.createElement('option'); o.value = v; o.textContent = t; posSel.appendChild(o);
+        });
+        posSel.value = db.profile.logoPos;
+        posSel.onchange = e => { db.profile.logoPos = e.target.value; save(); render(); };
+        posRow.appendChild(posSel);
+
+        logoOpts.append(szRow, shapeRow, posRow);
+        des.appendChild(logoOpts);
+      }
+
+      const thRow = document.createElement('div');
+      thRow.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
+      thRow.innerHTML = '<span style="font-size:12px;opacity:0.7">Высота блока с названием:</span>';
+      const thInp = document.createElement('input');
+      thInp.type = 'range';
+      thInp.min = '100'; thInp.max = '400'; thInp.value = db.profile.topHeight;
+      thInp.oninput = e => { db.profile.topHeight = Number(e.target.value); save(); };
+      thRow.appendChild(thInp);
+      des.appendChild(thRow);
 
       const nInp = document.createElement('input');
       nInp.value = db.profile.name;
@@ -1503,7 +1600,7 @@ function render() {
       bgSel.value = db.profile.bgMode;
       bgSel.onchange = e => { db.profile.bgMode = e.target.value; save(); render(); };
 
-      des.append(dTitle, logoRow, nInp, bInp, bgSel);
+      des.append(dTitle, nInp, bInp, bgSel);
 
       if (db.profile.bgMode === 'none') {
         const colorRow = document.createElement('div');
@@ -1571,7 +1668,6 @@ function render() {
       des.append(fSel, aSel, pinInp, previewBtn);
       wrap.appendChild(des);
 
-      // ===== КОНТАКТЫ =====
       const contactsCard = document.createElement('div');
       contactsCard.className = 'card';
       const ctTitle = document.createElement('b');
@@ -1585,9 +1681,15 @@ function render() {
 
       const ctPhone = document.createElement('input');
       ctPhone.type = 'tel';
-      ctPhone.placeholder = 'Телефон (+7 999 123-45-67)';
+      ctPhone.placeholder = '+7 (   )';
       ctPhone.value = db.profile.contacts.phone || '';
-      ctPhone.oninput = e => { db.profile.contacts.phone = e.target.value; save(); };
+      applyPhoneMask(ctPhone);
+      ctPhone.oninput = e => {
+        db.profile.contacts.phone = e.target.value;
+        save();
+      };
+      // Возвращаем маску после принудительного вызова applyPhoneMask
+      if (!ctPhone.value) ctPhone.value = '+7 (   )';
 
       const ctTg = document.createElement('input');
       ctTg.placeholder = 'Telegram (username без @)';
@@ -1596,9 +1698,14 @@ function render() {
 
       const ctWa = document.createElement('input');
       ctWa.type = 'tel';
-      ctWa.placeholder = 'WhatsApp (номер телефона)';
+      ctWa.placeholder = '+7 (   )';
       ctWa.value = db.profile.contacts.whatsapp || '';
-      ctWa.oninput = e => { db.profile.contacts.whatsapp = e.target.value; save(); };
+      applyPhoneMask(ctWa);
+      ctWa.oninput = e => {
+        db.profile.contacts.whatsapp = e.target.value;
+        save();
+      };
+      if (!ctWa.value) ctWa.value = '+7 (   )';
 
       const ctAddr = document.createElement('input');
       ctAddr.placeholder = 'Адрес / город';
@@ -1608,7 +1715,6 @@ function render() {
       contactsCard.append(ctPhone, ctTg, ctWa, ctAddr);
       wrap.appendChild(contactsCard);
 
-      // ===== РЕЗЕРВНАЯ КОПИЯ =====
       const backupCard = document.createElement('div');
       backupCard.className = 'card';
       const bkTitle = document.createElement('b');
@@ -1668,7 +1774,6 @@ function render() {
       backupCard.append(exportBtn, importLabel);
       wrap.appendChild(backupCard);
 
-      // ===== УСЛУГИ =====
       const srv = document.createElement('div');
       srv.className = 'card';
       const sTitle = document.createElement('b');
