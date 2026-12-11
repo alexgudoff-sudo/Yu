@@ -44,7 +44,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* Изменено на flex-start, чтобы контент не прыгал при ресайзе */
     justify-content: flex-start; 
     padding-top: 30px;
     gap: 8px;
@@ -203,9 +202,8 @@
   .slot.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
   input, select, textarea { width: 100%; max-width: 100%; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #1c1917; font-size: 16px; font-family: inherit; color-scheme: light; }
-  input::placeholder { color: rgba(0,0,0,0.35); }
+  input::placeholder, select::placeholder { color: rgba(0,0,0,0.35); }
   
-  /* ФИКС ДЛЯ ВРЕМЕНИ */
   input[type="date"] { -webkit-appearance: none; appearance: none; display: block; text-align: center; }
   input[type="time"] { 
     -webkit-appearance: none; 
@@ -226,7 +224,6 @@
 
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
   
-  /* ФИКС СЕТКИ ВРЕМЕНИ */
   .time-row { 
     display: grid; 
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); 
@@ -254,6 +251,8 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
+    position: relative;
+    z-index: 10;
   }
   .contact-pill:hover { background: rgba(255,255,255,1); }
   .contacts-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -363,10 +362,10 @@ const DEFAULT_DB = {
     logoShape: '50%',
     logoPos: 'center',
     topHeight: 170,
-    name: 'Юлия | Студия маникюра',
-    bio: 'Бережное наращивание и стойкое покрытие до 4 недель. Стерильность 100%.',
-    pin: '1234',
-    bgMode: 'tg_stars',
+    name: '', // Пустое по умолчанию
+    bio: '',  // Пустое по умолчанию
+    pin: '',  // Пустой по умолчанию
+    bgMode: '', // Пустой по умолчанию
     customColor: '#fce7f3',
     customBgImg: '',
     font: '',
@@ -396,8 +395,10 @@ const DEFAULT_DB = {
   ]
 };
 
-let db = JSON.parse(localStorage.getItem('salon_mvp_v8')) || JSON.parse(JSON.stringify(DEFAULT_DB));
-const save = () => localStorage.setItem('salon_mvp_v8', JSON.stringify(db));
+// Для демонстрации, если хотите оставить старые данные, закомментируйте строку ниже
+// В текущей версии мы не берем старый localStorage, чтобы увидеть чистый первый запуск
+let db = JSON.parse(localStorage.getItem('salon_mvp_v8_clean')) || JSON.parse(JSON.stringify(DEFAULT_DB));
+const save = () => localStorage.setItem('salon_mvp_v8_clean', JSON.stringify(db));
 
 function migrateDb() {
   if (!Array.isArray(db.portfolio)) db.portfolio = [];
@@ -457,13 +458,22 @@ function applyTheme() {
   const root = document.documentElement.style;
   document.body.className = p.font || '';
 
-  if (p.bgMode === 'custom' && p.customBgImg) {
+  if (!p.bgMode) {
+    // Дефолтное состояние, пока не выбран фон
+    root.setProperty('--bg-color', '#fff1f2');
+    root.setProperty('--bg-image', 'none');
+    root.setProperty('--bg-size', 'auto');
+    root.setProperty('--accent', '#f43f5e');
+    root.setProperty('--accent-text', '#ffffff');
+    root.setProperty('--srv-active-bg', '#1c1917');
+    root.setProperty('--text', '#292524');
+  } else if (p.bgMode === 'custom' && p.customBgImg) {
     root.setProperty('--bg-color', '#1c1917');
     root.setProperty('--bg-image', `url("${p.customBgImg}")`);
     root.setProperty('--bg-size', 'cover');
-    root.setProperty('--accent', '#1c1917');
+    root.setProperty('--accent', '#f43f5e');
     root.setProperty('--accent-text', '#ffffff');
-    root.setProperty('--srv-active-bg', '#1c1917');
+    root.setProperty('--srv-active-bg', '#881337');
     root.setProperty('--text', '#ffffff');
   } else if (p.bgMode === 'none') {
     const col = p.customColor || '#fff1f2';
@@ -734,8 +744,8 @@ function makeICS(b) {
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     `SUMMARY:${esc(b.items)}`,
-    `DESCRIPTION:${esc(b.name + ' — ' + b.items + ' — ' + b.price + ' ₽')}`,
-    `LOCATION:${esc(db.profile.name)}`,
+    `DESCRIPTION:${esc(b.items + ' — ' + b.price + ' ₽')}`,
+    `LOCATION:${esc(db.profile.name || 'Студия')}`,
     'STATUS:CONFIRMED',
     'BEGIN:VALARM',
     'TRIGGER:-PT2H',
@@ -897,7 +907,7 @@ function buildHeroContent(app, isPreview) {
     const nameWrap = document.createElement('div');
     nameWrap.className = 'drag-item';
     const h1 = document.createElement('h1');
-    h1.style.cssText = 'margin:0;font-size:23px;line-height:1.2;color:#1c1917';
+    h1.style.cssText = 'margin:0;font-size:23px;line-height:1.2;color:var(--text)';
     h1.textContent = p.name;
     nameWrap.appendChild(h1);
     if (isPreview) makeDraggable(nameWrap, 'name', top);
@@ -912,7 +922,7 @@ function buildHeroContent(app, isPreview) {
     const bioWrap = document.createElement('div');
     bioWrap.className = 'drag-item';
     const pBio = document.createElement('p');
-    pBio.style.cssText = 'margin:0;opacity:0.8;font-size:14px;line-height:1.4;color:#1c1917';
+    pBio.style.cssText = 'margin:0;opacity:0.8;font-size:14px;line-height:1.4;color:var(--text)';
     pBio.textContent = p.bio;
     bioWrap.appendChild(pBio);
     if (isPreview) makeDraggable(bioWrap, 'bio', top);
@@ -923,7 +933,16 @@ function buildHeroContent(app, isPreview) {
     top.appendChild(bioWrap);
   }
 
-  if (!hasLogo && !hasName && !hasBio) top.style.minHeight = '80px';
+  // Если всё пусто, показываем подсказку (только не в режиме предпросмотра)
+  if (!hasLogo && !hasName && !hasBio) {
+    top.style.minHeight = '80px';
+    if (!isPreview) {
+      const emptyHint = document.createElement('div');
+      emptyHint.style.cssText = 'color:rgba(0,0,0,0.4);font-size:14px;text-align:center;padding:20px;';
+      emptyHint.textContent = 'Здесь будет название и описание. Зайдите в кабинет мастера, чтобы заполнить их.';
+      top.appendChild(emptyHint);
+    }
+  }
 
   const mid = document.createElement('div');
   mid.className = 'hero-mid';
@@ -977,7 +996,16 @@ function buildHeroContent(app, isPreview) {
       };
 
       if (c.phone) mkLink('📞', 'Позвонить', `tel:${c.phone.replace(/\D/g,'')}`, false);
-      if (c.telegram) mkLink('✈️', 'Telegram', `https://t.me/${c.telegram.replace(/^@/, '')}`, true);
+      
+      if (c.telegram) {
+        let tgVal = c.telegram.trim();
+        let tgLink = tgVal.startsWith('@') ? tgVal.slice(1) : tgVal;
+        if (/^[+\d\s()-]+$/.test(tgVal)) {
+          tgLink = '+' + tgVal.replace(/\D/g, '');
+        }
+        mkLink('✈️', 'Telegram', `https://t.me/${tgLink}`, true);
+      }
+      
       if (c.whatsapp) mkLink('💬', 'WhatsApp', `https://wa.me/${c.whatsapp.replace(/\D/g,'')}`, true);
       if (c.address) mkLink('📍', 'Адрес', `https://maps.google.com/?q=${encodeURIComponent(c.address)}`, true);
 
@@ -1073,25 +1101,9 @@ function render() {
       details.style.cssText = 'padding:10px 12px;background:rgba(0,0,0,0.04);border-radius:12px;font-size:14px;line-height:1.5';
       details.innerHTML = `<div><b>${formatDateRu(b.date)}</b> с <b>${toTime(b.start)}</b> до <b>${toTime(b.end)}</b></div><div>${b.items}</div><div>Итого: <b>${b.price} ₽</b></div>`;
 
-      const gcalStart = `${b.date.replace(/-/g,'')}T${toTime(b.start).replace(':','')}00`;
-      const gcalEnd = `${b.date.replace(/-/g,'')}T${toTime(b.end).replace(':','')}00`;
-      const detailsText = `Мастер: ${db.profile.name}\nКлиент: ${b.name}\nУслуги: ${b.items}\nСтоимость: ${b.price} ₽`;
-      
-      // Ссылка для напоминания (с добавлением за 2 часа)
-      const gcalReminderUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.items)}&dates=${gcalStart}/${gcalEnd}&details=${encodeURIComponent(detailsText)}&location=${encodeURIComponent(db.profile.contacts?.address || '')}&reminders=popup:120`;
-
-      const reminderLink = document.createElement('a');
-      reminderLink.href = gcalReminderUrl;
-      reminderLink.target = '_blank';
-      reminderLink.rel = 'noopener noreferrer';
-      reminderLink.className = 'btn-outline';
-      reminderLink.style.textDecoration = 'none';
-      reminderLink.textContent = '⏰ Создать напоминание';
-
-      // Кнопка добавления в календарь (скачивание .ics)
       const calBtn = document.createElement('button');
       calBtn.className = 'btn-outline';
-      calBtn.textContent = '📅 Добавить в календарь телефона';
+      calBtn.textContent = '📅 Добавить в календарь телефона (с напоминанием)';
       calBtn.onclick = () => {
         const blob = new Blob([makeICS(b)], { type: 'text/calendar;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1107,7 +1119,7 @@ function render() {
       homeBtn.textContent = 'Вернуться на главную';
       homeBtn.onclick = () => go('home');
 
-      msg.append(okTitle, okSub, details, reminderLink, calBtn, homeBtn);
+      msg.append(okTitle, okSub, details, calBtn, homeBtn);
       wrap.appendChild(msg);
       return;
     }
@@ -1278,22 +1290,40 @@ function render() {
 
     const wrap = document.createElement('div');
     wrap.className = 'wrap';
-    const box = document.createElement('form');
+    const box = document.createElement('div');
     box.className = 'card';
-    box.innerHTML = '<b>Введите ПИН-код мастера</b><span style="font-size:13px;opacity:0.7">По умолчанию для теста: 1234</span>';
-    const pinInp = document.createElement('input');
-    pinInp.type = 'password'; pinInp.inputMode = 'numeric'; pinInp.placeholder = '••••'; pinInp.required = true;
-    const err = document.createElement('div');
-    err.style.cssText = 'color:#ef4444;font-size:13px';
-    err.textContent = st.pinErr ? 'Неверный ПИН-код' : '';
-    const sub = document.createElement('button');
-    sub.className = 'btn'; sub.type = 'submit'; sub.textContent = 'Войти в кабинет';
-    box.append(pinInp, err, sub);
-    box.onsubmit = e => {
-      e.preventDefault();
-      if (pinInp.value === db.profile.pin) { go('master'); }
-      else { st.pinErr = true; render(); }
-    };
+
+    if (!db.profile.pin) {
+      // Режим первого входа
+      box.innerHTML = '<b>Вход в кабинет</b><span style="font-size:13px;opacity:0.7">ПИН-код ещё не задан. Нажмите «Войти», чтобы настроить кабинет и установить код.</span>';
+      const sub = document.createElement('button');
+      sub.className = 'btn';
+      sub.type = 'button';
+      sub.textContent = 'Войти (ПИН-код не задан)';
+      sub.onclick = () => { go('master'); };
+      box.appendChild(sub);
+    } else {
+      // Обычный вход с ПИН-кодом
+      box.innerHTML = '<b>Введите ПИН-код мастера</b>';
+      const pinInp = document.createElement('input');
+      pinInp.type = 'password'; pinInp.inputMode = 'numeric'; pinInp.placeholder = '••••'; pinInp.required = true;
+      const err = document.createElement('div');
+      err.style.cssText = 'color:#ef4444;font-size:13px;margin-top:4px;';
+      err.textContent = st.pinErr ? 'Неверный ПИН-код' : '';
+      const sub = document.createElement('button');
+      sub.className = 'btn'; sub.type = 'button'; sub.textContent = 'Войти в кабинет';
+      
+      const checkPin = () => {
+        if (pinInp.value === db.profile.pin) { go('master'); }
+        else { st.pinErr = true; render(); }
+      };
+      
+      sub.onclick = checkPin;
+      pinInp.onkeydown = e => { if (e.key === 'Enter') checkPin(); };
+      
+      box.append(pinInp, err, sub);
+    }
+    
     wrap.appendChild(box);
     app.appendChild(wrap);
     return;
@@ -1708,6 +1738,14 @@ function render() {
       bInp.oninput = e => { db.profile.bio = e.target.value; save(); };
 
       const bgSel = document.createElement('select');
+      // Плейсхолдер для селекта
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = 'Фон';
+      defaultOpt.disabled = true;
+      defaultOpt.hidden = true;
+      bgSel.appendChild(defaultOpt);
+
       [
         ['tg_stars', 'Орнамент: Звёзды и искры'],
         ['botanical', 'Орнамент: Ботаника'],
@@ -1778,7 +1816,7 @@ function render() {
 
       const pinInp = document.createElement('input');
       pinInp.value = db.profile.pin;
-      pinInp.placeholder = 'ПИН-код для входа в кабинет';
+      pinInp.placeholder = 'Задайте ПИН-код для входа';
       pinInp.onchange = e => { db.profile.pin = e.target.value; save(); };
 
       const previewBtn = document.createElement('button');
