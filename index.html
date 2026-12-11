@@ -46,8 +46,19 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    overflow: hidden;
     flex-shrink: 0;
+    /* Убрали overflow: hidden, чтобы значок ресайза был виден */
+    overflow: visible; 
+  }
+  /* Псевдоэлемент для обрезки фона по скругленным углам */
+  .hero-top::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.4);
+    z-index: -1;
+    overflow: hidden;
   }
   .hero-top.left-mode { align-items: flex-start; text-align: left; }
   .hero-top.center-mode { align-items: center; text-align: center; }
@@ -109,10 +120,8 @@
 
   .studio-logo {
     display: block;
-    border: 2px solid rgba(255,255,255,0.9);
-    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
-    object-fit: cover;
-    transition: none;
+    max-width: 100%;
+    /* Убраны border, box-shadow и принудительные размеры */
   }
 
   .hero-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -292,6 +301,11 @@ const timeToMin = s => {
   const m = Number(parts[1]) || 0;
   return h * 60 + m;
 };
+const formatDateRu = (dateStr) => {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-');
+  return `${d}.${m}.${y}`;
+};
 
 const PATTERNS = {
   none: { label: 'Сплошной цвет', bg: '#fff1f2', img: 'none', size: 'auto', accent: '#e11d48', activeBg: '#881337' },
@@ -455,11 +469,10 @@ function formatPhoneMask(rawValue) {
   let digits = rawValue.replace(/\D/g, '');
   if (digits.startsWith('7') || digits.startsWith('8')) digits = digits.slice(1);
   digits = digits.slice(0, 10);
-
-  if (digits.length === 0) return '';
+  if (digits.length === 0) return ''; // Позволяем полное удаление
   
   let res = '+7 (' + digits.slice(0, 3);
-  if (digits.length >= 3) res += ') ' + digits.slice(3, 6);
+  if (digits.length > 3) res += ') ' + digits.slice(3, 6);
   if (digits.length > 6) res += '-' + digits.slice(6, 8);
   if (digits.length > 8) res += '-' + digits.slice(8, 10);
   return res;
@@ -476,6 +489,8 @@ function setupPhoneInput(input, onInputCallback) {
       if (lastDigitPos !== -1) {
         const nextPos = formatted[lastDigitPos + 1] === ')' ? lastDigitPos + 3 : lastDigitPos + 1;
         input.setSelectionRange(nextPos, nextPos);
+      } else {
+        input.setSelectionRange(0, 0);
       }
     }
     if (onInputCallback) onInputCallback(formatted);
@@ -579,7 +594,7 @@ function makeDraggable(el, key, container) {
   let startX = 0, startY = 0, origX = pos.x, origY = pos.y, dragging = false;
 
   el.addEventListener('pointerdown', e => {
-    if (e.target.classList.contains('resize-badge')) return; // Prevent drag when resizing
+    if (e.target.classList.contains('resize-badge')) return;
     dragging = true;
     el.setPointerCapture(e.pointerId);
     startX = e.clientX;
@@ -638,13 +653,18 @@ function makeResizable(el, type) {
     
     if (type === 'logo') {
       const delta = Math.max(dx, dy);
-      const newSize = Math.max(30, Math.min(300, origW + delta));
+      const newSize = Math.max(30, Math.min(600, origW + delta));
       db.profile.logoSize = newSize;
       
       const img = el.querySelector('img');
       if (img) {
-        img.style.width = newSize + 'px';
-        img.style.height = newSize + 'px';
+        if (db.profile.logoShape === '0') {
+          img.style.width = newSize + 'px';
+          img.style.height = 'auto';
+        } else {
+          img.style.width = newSize + 'px';
+          img.style.height = newSize + 'px';
+        }
       }
     } else if (type === 'top') {
       const newHeight = Math.max(80, Math.min(600, origH + dy));
@@ -808,11 +828,24 @@ function buildHeroContent(app, isPreview) {
     img.className = 'studio-logo';
     
     const sz = p.logoSize || 68;
-    img.style.width = sz + 'px';
-    img.style.height = sz + 'px';
-    img.style.borderRadius = p.logoShape || '50%';
-    img.style.objectFit = p.logoShape === '0' ? 'contain' : 'cover';
-    img.style.objectPosition = p.logoPos || 'center';
+    if (p.logoShape === '50%') {
+      img.style.width = sz + 'px';
+      img.style.height = sz + 'px';
+      img.style.borderRadius = '50%';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = p.logoPos || 'center';
+    } else if (p.logoShape === '12px') {
+      img.style.width = sz + 'px';
+      img.style.height = sz + 'px';
+      img.style.borderRadius = '12px';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = p.logoPos || 'center';
+    } else {
+      img.style.width = sz + 'px';
+      img.style.height = 'auto';
+      img.style.borderRadius = '0';
+      img.style.objectFit = 'contain';
+    }
 
     logoWrap.appendChild(img);
     if (isPreview) {
@@ -1003,7 +1036,7 @@ function render() {
 
       const details = document.createElement('div');
       details.style.cssText = 'padding:10px 12px;background:rgba(0,0,0,0.04);border-radius:12px;font-size:14px;line-height:1.5';
-      details.innerHTML = `<div><b>${b.date}</b> с <b>${toTime(b.start)}</b> до <b>${toTime(b.end)}</b></div><div>${b.items}</div><div>Итого: <b>${b.price} ₽</b></div>`;
+      details.innerHTML = `<div><b>${formatDateRu(b.date)}</b> с <b>${toTime(b.start)}</b> до <b>${toTime(b.end)}</b></div><div>${b.items}</div><div>Итого: <b>${b.price} ₽</b></div>`;
 
       const gcalStart = `${b.date.replace(/-/g,'')}T${toTime(b.start).replace(':','')}00`;
       const gcalEnd = `${b.date.replace(/-/g,'')}T${toTime(b.end).replace(':','')}00`;
@@ -1035,7 +1068,7 @@ function render() {
       copyBtn.className = 'btn-outline';
       copyBtn.textContent = '📋 Скопировать детали';
       copyBtn.onclick = () => {
-        const text = `Запись к ${db.profile.name}\nДата: ${b.date}\nВремя: ${toTime(b.start)}–${toTime(b.end)}\nУслуги: ${b.items}\nСумма: ${b.price} ₽`;
+        const text = `Запись к ${db.profile.name}\nДата: ${formatDateRu(b.date)}\nВремя: ${toTime(b.start)}–${toTime(b.end)}\nУслуги: ${b.items}\nСумма: ${b.price} ₽`;
         const done = () => {
           copyBtn.textContent = '✅ Скопировано!';
           setTimeout(() => { copyBtn.textContent = '📋 Скопировать детали'; }, 2000);
@@ -1147,7 +1180,7 @@ function render() {
         form.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border)';
         const info = document.createElement('div');
         info.style.fontSize = '14px';
-        info.innerHTML = `Запись на <b>${st.date}</b> с <b>${toTime(st.slot)}</b> до <b>${toTime(st.slot + totDur)}</b>`;
+        info.innerHTML = `Запись на <b>${formatDateRu(st.date)}</b> с <b>${toTime(st.slot)}</b> до <b>${toTime(st.slot + totDur)}</b>`;
 
         const nInp = document.createElement('input');
         nInp.placeholder = 'Ваше имя';
@@ -1158,7 +1191,6 @@ function render() {
         pInp.placeholder = 'Телефон без +7';
         
         setupPhoneInput(pInp, (formatted) => {
-          // Optional callback
         });
 
         const sub = document.createElement('button');
