@@ -31,7 +31,30 @@
     transition: background-color 0.25s, color 0.25s;
   }
 
-  .hero-screen { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .hero-screen { 
+    position: relative; /* Добавлено для позиционирования версии */
+    min-height: 100dvh; 
+    max-width: 520px; 
+    margin: 0 auto; 
+    padding: 20px 16px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 14px; 
+  }
+
+  /* Стили для версии сборки */
+  .version-tag {
+    position: absolute;
+    bottom: 8px;
+    left: 20px;
+    font-size: 11px;
+    color: var(--text);
+    opacity: 0.35;
+    pointer-events: none;
+    user-select: none;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
   
   .hero-top {
     position: relative;
@@ -328,7 +351,6 @@ const formatDateRu = (dateStr) => {
   return `${d}.${m}.${y}`;
 };
 
-// ХЕЛПЕРЫ ДЛЯ ССЫЛОК
 function normalizePhoneNumber(val) {
   let digits = String(val || '').replace(/\D/g, '');
   if (digits.length === 11 && digits.startsWith('8')) digits = '7' + digits.slice(1);
@@ -536,7 +558,6 @@ function formatPhoneMask(rawValue) {
   return res;
 }
 
-// ИСПРАВЛЕНИЕ: Максимально безопасная маска, не мешающая клавиатуре
 function setupPhoneInput(input, onInputCallback) {
   input.oninput = e => {
     const raw = e.target.value;
@@ -874,6 +895,14 @@ function buildHeroContent(app, isPreview) {
   hero.className = 'hero-screen' + (isPreview ? ' preview-edit' : '');
   if (isPreview) hero.style.minHeight = 'calc(100dvh - 58px)';
 
+  // Добавляем версию сборки в левый нижний угол
+  if (!isPreview) {
+    const versionTag = document.createElement('div');
+    versionTag.className = 'version-tag';
+    versionTag.textContent = 'v.0.1';
+    hero.appendChild(versionTag);
+  }
+
   const top = document.createElement('div');
   top.className = 'hero-top ' + (p.align === 'left' ? 'left-mode' : 'center-mode');
   top.style.minHeight = (p.topHeight || 170) + 'px';
@@ -1054,7 +1083,6 @@ function render() {
 
   if (st.modalIdx !== null) renderModal(app);
 
-  // ОКНО НАСТРОЙКИ ЛОГОТИПА
   if (st.editingLogo && db.profile.logo) {
     const modal = document.createElement('div');
     modal.className = 'modal';
